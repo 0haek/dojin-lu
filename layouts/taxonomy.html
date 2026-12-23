@@ -1,0 +1,98 @@
+{{ define "title" }}Tags · {{ site.Title }}{{ end }}
+{{ define "bodyclass" }}page-tags{{ end }}
+
+{{ define "main" }}
+{{- $tax := site.Taxonomies.tags -}}
+{{- $groups := hugo.Data.taxonomy.groups -}}
+{{- $tagMeta := hugo.Data.taxonomy.tags -}}
+{{- $other := slice -}}
+{{- range $tag, $term := $tax -}}
+  {{- $matched := false -}}
+  {{- range $groups -}}{{- if hasPrefix $tag (printf "%s/" .key) -}}{{- $matched = true -}}{{- end -}}{{- end -}}
+  {{- if not $matched -}}{{- $other = $other | append (dict "tag" $tag "term" $term) -}}{{- end -}}
+{{- end -}}
+
+<div class="container page-container">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ site.Home.RelPermalink }}">Catalogue</a><span aria-hidden="true">/</span><span aria-current="page">Tags</span>
+  </nav>
+
+  <header class="page-head">
+    <div>
+      <h1>Tags</h1>
+      <p class="page-head__meta">{{ len $tax }} tags in {{ len $groups }} groups</p>
+    </div>
+    <div class="atlas-search">
+      {{ partial "icon.html" "search" }}
+      <label class="sr-only" for="tag-search">Find a tag</label>
+      <input id="tag-search" type="search" placeholder="Search labels, keys, descriptions…" autocomplete="off" spellcheck="false">
+    </div>
+  </header>
+
+  <div class="atlas-legend">
+    <p>Keys are <code>group/slug</code>; use them in a note’s <code>tags</code> property.</p>
+    <p id="atlas-search-status" aria-live="polite">{{ len $tax }} tags across {{ len $groups }} groups</p>
+  </div>
+
+  <div class="atlas-list" id="tag-atlas">
+    {{- range $group := $groups -}}
+      {{- $prefix := printf "%s/" $group.key -}}
+      {{- $groupTags := slice -}}
+      {{- range $tag, $term := $tax -}}{{ if hasPrefix $tag $prefix }}{{ $groupTags = $groupTags | append (dict "tag" $tag "term" $term) }}{{ end }}{{ end -}}
+      {{- if $groupTags }}
+      <section class="atlas-group" id="group-{{ $group.key }}" data-atlas-group>
+        <header class="atlas-group__head">
+          <h2><span class="group-bar group-bar--{{ $group.key }}" aria-hidden="true"></span>{{ $group.label }} <span class="atlas-group__count">{{ len $groupTags }} tags</span></h2>
+          <p>{{ $group.blurb }}</p>
+        </header>
+        <div class="atlas-group__list">
+          {{- range $groupTags -}}
+            {{- $tag := .tag -}}
+            {{- $meta := index $tagMeta $tag -}}
+            {{- $label := $tag -}}{{- if $meta }}{{ $label = $meta.label }}{{ end -}}
+            {{- $desc := "" -}}{{- if $meta }}{{ $desc = $meta.description }}{{ end -}}
+            <a class="atlas-tag" href="{{ printf "tags/%s/" $tag | relURL }}" data-atlas-tag data-search="{{ printf "%s %s %s" $label $tag $desc | lower }}">
+              <span class="atlas-tag__key">{{ $tag }}</span>
+              <span class="atlas-tag__label">{{ $label }}</span>
+              <span class="atlas-tag__desc">{{ $desc }}</span>
+              <span class="atlas-tag__count">{{ .term.Count }}<span class="sr-only"> works</span></span>
+              {{ partial "icon.html" "arrow-up-right" }}
+            </a>
+          {{- end -}}
+        </div>
+      </section>
+      {{- end -}}
+    {{- end -}}
+
+    {{- if $other }}
+    <section class="atlas-group" id="group-other" data-atlas-group>
+      <header class="atlas-group__head">
+        <h2><span class="group-bar group-bar--other" aria-hidden="true"></span>Other tags <span class="atlas-group__count">{{ len $other }} tags</span></h2>
+        <p>Tags not yet assigned to a group in the taxonomy.</p>
+      </header>
+      <div class="atlas-group__list">
+        {{- range $other -}}
+          {{- $tag := .tag -}}
+          {{- $meta := index $tagMeta $tag -}}
+          {{- $label := $tag -}}{{- if $meta }}{{ $label = $meta.label }}{{ end -}}
+          {{- $desc := "" -}}{{- if $meta }}{{ $desc = $meta.description }}{{ end -}}
+          <a class="atlas-tag" href="{{ printf "tags/%s/" $tag | relURL }}" data-atlas-tag data-search="{{ printf "%s %s %s" $label $tag $desc | lower }}">
+            <span class="atlas-tag__key">{{ $tag }}</span>
+            <span class="atlas-tag__label">{{ $label }}</span>
+            <span class="atlas-tag__desc">{{ $desc }}</span>
+            <span class="atlas-tag__count">{{ .term.Count }}<span class="sr-only"> works</span></span>
+            {{ partial "icon.html" "arrow-up-right" }}
+          </a>
+        {{- end -}}
+      </div>
+    </section>
+    {{- end }}
+  </div>
+
+  <div class="atlas-empty" id="atlas-empty" hidden>
+    <h2>No matching tags</h2>
+    <p>Try a shorter search.</p>
+    <button type="button" class="btn btn--ink" id="tag-search-clear">Clear search</button>
+  </div>
+</div>
+{{ end }}

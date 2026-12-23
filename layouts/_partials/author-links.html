@@ -1,0 +1,8 @@
+{{- $authors := .authors | default slice -}}
+{{- if $authors -}}
+  {{- range $i, $author := $authors -}}
+    {{- if $i }}<span class="author-sep">, </span>{{ end }}<a class="author-link" href="{{ printf "authors/%s/" ($author | urlize) | relURL }}">{{ $author }}</a>
+  {{- end -}}
+{{- else -}}
+  {{- .fallback | default "Uncredited on cover" -}}
+{{- end -}}

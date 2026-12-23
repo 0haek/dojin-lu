@@ -1,0 +1,31 @@
+{{- $tags := .tags | default slice -}}
+{{- $groups := hugo.Data.taxonomy.groups -}}
+{{- $other := slice -}}
+{{- range $tag := $tags -}}
+  {{- $matched := false -}}
+  {{- range $groups -}}{{- if hasPrefix $tag (printf "%s/" .key) -}}{{- $matched = true -}}{{- end -}}{{- end -}}
+  {{- if not $matched -}}{{- $other = $other | append $tag -}}{{- end -}}
+{{- end -}}
+<div class="tag-groups">
+  {{- range $group := $groups -}}
+    {{- $prefix := printf "%s/" $group.key -}}
+    {{- $groupTags := slice -}}
+    {{- range $tag := $tags -}}{{- if hasPrefix $tag $prefix -}}{{- $groupTags = $groupTags | append $tag -}}{{- end -}}{{- end -}}
+    {{- if $groupTags }}
+    <div class="tag-group">
+      <h3 class="tag-group__heading"><span class="group-bar group-bar--{{ $group.key }}" aria-hidden="true"></span>{{ $group.label }}<span class="tag-group__count">{{ len $groupTags }}</span></h3>
+      <ul class="tag-group__list">
+        {{- range $groupTags }}<li>{{ partial "tag-chip.html" (dict "tag" .) }}</li>{{ end -}}
+      </ul>
+    </div>
+    {{- end -}}
+  {{- end -}}
+  {{- if $other }}
+    <div class="tag-group">
+      <h3 class="tag-group__heading"><span class="group-bar group-bar--other" aria-hidden="true"></span>Other<span class="tag-group__count">{{ len $other }}</span></h3>
+      <ul class="tag-group__list">
+        {{- range $other }}<li>{{ partial "tag-chip.html" (dict "tag" .) }}</li>{{ end -}}
+      </ul>
+    </div>
+  {{- end -}}
+</div>

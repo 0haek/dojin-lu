@@ -1,0 +1,171 @@
+# The catalogue's controlled vocabulary.
+#
+# Groups control the filter rail, the colours used for tag chips, and the order
+# of the tag atlas. Add a group here, then add tags using the "group/slug"
+# convention (for example: "language/english").
+#
+# Tag keys must be lowercase, use hyphens rather than spaces, and stay stable:
+# they are part of the public URL (/tags/group/slug/).
+
+groups:
+  - key: fandom
+    label: Fandom
+    blurb: The world a work borrows from.
+  - key: character
+    label: Characters
+    blurb: Who appears in the work.
+  - key: pairing
+    label: Pairings
+    blurb: Who shares the cover.
+  - key: theme
+    label: Themes
+    blurb: Genre, setting, and story weather.
+  - key: trait
+    label: Traits & props
+    blurb: What you can spot on the cover.
+  - key: content
+    label: Content notes
+    blurb: What to know before you open it.
+  - key: format
+    label: Format
+    blurb: What kind of object sits on the shelf.
+
+tags:
+  "fandom/arknights":
+    label: Arknights
+    description: Fan works drawing on the world and cast of Arknights.
+  "fandom/love-and-deepspace":
+    label: Love and Deepspace
+    description: Fan works inspired by the otome game Love and Deepspace.
+  "fandom/original":
+    label: Original
+    description: Original characters and standalone worlds, not tied to an existing franchise.
+
+  "character/silverash":
+    label: SilverAsh
+    description: SilverAsh, the Kjerag warlord from Arknights.
+  "character/doctor":
+    label: The Doctor
+    description: The Doctor (Eve in these works), the player character of Arknights.
+  "character/zayne":
+    label: Zayne
+    description: Zayne, the cardiac surgeon and Love and Deepspace love interest.
+  "character/mc":
+    label: MC
+    description: The player character of Love and Deepspace.
+  "character/caleb":
+    label: Caleb
+    description: Caleb, the childhood friend and Love and Deepspace love interest.
+  "character/teacher":
+    label: Teacher
+    description: A teacher character. Split this into a named tag if the series needs one.
+
+  "pairing/silverash-x-doctor":
+    label: SilverAsh × The Doctor
+    description: SilverAsh with the female Doctor.
+  "pairing/zayne-x-mc-x-caleb":
+    label: Zayne × MC × Caleb
+    description: The Zayne, MC, and Caleb trio as billed on the cover.
+
+  "theme/fantasy":
+    label: Fantasy
+    description: A fantasy setting or fantasy-coded imagery.
+  "theme/romance":
+    label: Romance
+    description: Romantic or intimate focus.
+  "theme/school-life":
+    label: School life
+    description: A school setting or school-uniform styling.
+  "theme/workplace":
+    label: Workplace
+    description: A work or office setting.
+
+  "trait/animal-ears":
+    label: Animal ears
+    description: Animal ears as a character trait.
+  "trait/tail":
+    label: Tail
+    description: A visible tail.
+  "trait/white-hair":
+    label: White hair
+    description: A white- or silver-haired character.
+  "trait/pink-hair":
+    label: Pink hair
+    description: A pink-haired character.
+  "trait/blue-eyes":
+    label: Blue eyes
+    description: A blue-eyed character.
+  "trait/gloves":
+    label: Gloves
+    description: Gloved hands.
+  "trait/blindfold":
+    label: Blindfold
+    description: A blindfold or eye covering.
+  "trait/glasses":
+    label: Glasses
+    description: Eyeglasses.
+  "trait/black-hair":
+    label: Black hair
+    description: A black-haired character.
+  "trait/brown-hair":
+    label: Brown hair
+    description: A brown-haired character.
+  "trait/white-shirt":
+    label: White shirt
+    description: A white shirt or blouse.
+  "trait/necktie":
+    label: Necktie
+    description: A necktie or ribbon tie.
+  "trait/necklace":
+    label: Necklace
+    description: A necklace or pendant.
+  "trait/school-uniform":
+    label: School uniform
+    description: School-style uniform pieces.
+  "trait/bob-cut":
+    label: Bob cut
+    description: A chin-length bob haircut.
+  "trait/office-wear":
+    label: Office wear
+    description: Office or business attire.
+  "trait/stockings":
+    label: Stockings
+    description: Stockings or tights.
+  "trait/collar":
+    label: Collar
+    description: A collar or choker.
+  "trait/hijab":
+    label: Hijab
+    description: A hijab or head covering.
+  "trait/short-hair":
+    label: Short hair
+    description: Short hair.
+  "trait/shirt":
+    label: Shirt
+    description: A collared or button-front shirt.
+
+  "content/r18":
+    label: R18
+    description: Marked adults-only (R18 or R18+) on the cover.
+  "content/hetero":
+    label: Hetero
+    description: A male/female pairing is foregrounded.
+  "content/solo-female":
+    label: Solo female
+    description: Only one character appears on the cover.
+  "content/group":
+    label: Group
+    description: Three or more characters appear together.
+
+  "format/doujinshi":
+    label: Doujinshi
+    description: A self-published or small-press comic.
+  "format/series":
+    label: Series
+    description: Part of an ongoing or multi-part run.
+  "format/color-cover":
+    label: Colour cover
+    description: A full-colour cover.
+  "format/fanbook":
+    label: Fanbook
+    description: A fan-made book tied to an existing series.

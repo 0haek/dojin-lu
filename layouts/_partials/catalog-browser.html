@@ -1,0 +1,85 @@
+{{- $comics := where site.RegularPages "Section" "comics" -}}
+{{- $comics = $comics.ByWeight -}}
+{{- $sampleCount := 0 -}}
+{{- range $comics -}}{{ if .Params.sample }}{{ $sampleCount = add $sampleCount 1 }}{{ end }}{{ end -}}
+
+<div class="catalog-page" id="archive-app" data-total="{{ len $comics }}">
+  <div class="container">
+    <header class="catalog-head">
+      <h1>Catalogue</h1>
+      <p class="catalog-meta" aria-live="polite">
+        <strong id="results-count">{{ len $comics }}</strong>
+        <span id="results-word">{{ if eq (len $comics) 1 }}result{{ else }}results{{ end }}</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        {{ len site.Taxonomies.tags }} tags
+        {{- if $sampleCount }}<span class="meta-sep" aria-hidden="true">·</span><span class="demo-flag">Demo data</span>{{ end }}
+      </p>
+    </header>
+
+    <div class="catalog-layout">
+      <aside class="filter-rail" id="filter-panel" aria-label="Filter the catalogue">
+        <div class="filter-rail__head">
+          <h2 class="filter-rail__title">Filters</h2>
+          <button type="button" class="icon-button" id="filters-close" aria-label="Close filters">{{ partial "icon.html" "close" }}</button>
+        </div>
+
+        <div class="filter-search">
+          <label class="sr-only" for="archive-search">Search the catalogue</label>
+          {{ partial "icon.html" "search" }}
+          <input id="archive-search" type="search" name="q" placeholder="Title, author, tag…" autocomplete="off" spellcheck="false">
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+
+        {{ partial "facets.html" . }}
+
+        <div class="filter-rail__foot">
+          <button type="button" class="text-button" id="clear-filters">Clear filters</button>
+          <p>Within a group: OR. Across groups: AND. <span class="inline-not">not</span> excludes.</p>
+        </div>
+      </aside>
+      <button type="button" class="filter-scrim" id="filter-scrim" tabindex="-1" aria-label="Close filters"></button>
+
+      <div class="catalog-main">
+        <div class="catalog-toolbar">
+          <div class="catalog-toolbar__left">
+            <button type="button" class="btn-filter" id="open-filters" aria-controls="filter-panel" aria-expanded="false">
+              {{ partial "icon.html" "filter" }}<span>Filters</span><span class="filter-count" id="filter-count" hidden>0</span>
+            </button>
+          </div>
+          <div class="catalog-toolbar__right">
+            <label class="sort-select">
+              <span class="sr-only">Sort works</span>
+              <select id="sort-select">
+                <option value="weight">Shelf order</option>
+                <option value="title">Title A–Z</option>
+                <option value="author">Author A–Z</option>
+                <option value="newest">Newest filed</option>
+                <option value="rating">Best rated</option>
+              </select>
+              {{ partial "icon.html" "chevron" }}
+            </label>
+            <div class="view-toggle" role="group" aria-label="Change layout">
+              <button type="button" data-view="grid" aria-label="Grid view" aria-pressed="true">{{ partial "icon.html" "grid" }}</button>
+              <button type="button" data-view="list" aria-label="List view" aria-pressed="false">{{ partial "icon.html" "list" }}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="active-bar" id="active-bar" hidden></div>
+
+        <div class="comic-grid" id="comic-grid">
+          {{- range $comics }}{{ partial "comic-card.html" . }}{{ end -}}
+        </div>
+
+        <div class="empty-state" id="empty-state" hidden>
+          <h2>No works match these filters.</h2>
+          <p>Remove a filter or clear the search.</p>
+          <button type="button" class="btn btn--ink" id="clear-filters-empty">Clear filters {{ partial "icon.html" "arrow-right" }}</button>
+        </div>
+
+        <p class="archive-endnote">End of results</p>
+        <noscript><p class="noscript-note">Search, sorting, and filtering need JavaScript. Every record and tag page is still reachable as a normal link.</p></noscript>
+      </div>
+    </div>
+  </div>
+</div>

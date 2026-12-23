@@ -1,0 +1,20 @@
+.DS_Store
+MEDIA/
+.inspect/
+.tools/
+.hugo_build.lock
+.hugo-cache/
+public/
+resources/_gen/
+
+# Obsidian per-device state
+catalogue/.obsidian/workspace.json
+catalogue/.obsidian/workspace-mobile.json
+catalogue/.obsidian/cache/
+catalogue/.trash/
+catalogue/.obsidian/plugins/
+
+# Local environment
+.env
+.venv/
+__pycache__/

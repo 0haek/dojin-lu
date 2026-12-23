@@ -1,0 +1,19 @@
+<div class="age-gate" id="age-gate" role="dialog" aria-modal="true" aria-labelledby="age-gate-title" aria-describedby="age-gate-copy">
+  <div class="age-gate__card">
+    <div class="age-gate__top">
+      <h2 id="age-gate-title">Adults only</h2>
+      <span class="age-gate__stamp" aria-hidden="true">18+</span>
+    </div>
+    <p id="age-gate-copy" class="age-gate__copy">This catalogue contains adult comic covers and metadata. Enter only if you are 18 or older where you live. No downloads are hosted here.</p>
+    <div class="age-gate__actions">
+      <a class="btn btn--ink" href="#age-accepted" data-age-accept>I’m 18 or older — enter</a>
+      <a class="btn btn--ghost" href="https://www.google.com/" rel="noopener noreferrer">Leave</a>
+    </div>
+    <p class="age-gate__small">Stored only in this browser. <a href="{{ "about/" | relURL }}">About this site</a>.</p>
+  </div>
+</div>
+{{ if not (eq .Kind "404") }}
+<noscript>
+  <div class="noscript-banner">This catalogue uses JavaScript for its age screen, search, and filters. Every record and tag page is still reachable directly.</div>
+</noscript>
+{{ end }}

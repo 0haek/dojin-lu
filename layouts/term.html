@@ -1,0 +1,76 @@
+{{ define "title" }}{{ $label := .Data.Term }}{{ with index hugo.Data.taxonomy.tags $label }}{{ $label = .label }}{{ end }}{{ $label }} · {{ site.Title }}{{ end }}
+{{ define "bodyclass" }}page-term{{ end }}
+
+{{ define "main" }}
+{{- $tag := .Data.Term -}}
+{{- $meta := index hugo.Data.taxonomy.tags $tag -}}
+{{- $label := $tag -}}{{ with $meta }}{{ $label = .label }}{{ end -}}
+{{- $groupKey := index (split $tag "/") 0 -}}
+{{- $groupLabel := $groupKey | humanize | title -}}
+{{- range hugo.Data.taxonomy.groups -}}{{ if eq .key $groupKey }}{{ $groupLabel = .label }}{{ end }}{{ end -}}
+{{- $pages := .Pages.ByWeight -}}
+{{- $archiveLink := printf "%s?tag=%s" site.Home.RelPermalink ($tag | urlquery) -}}
+
+{{- $counts := dict -}}
+{{- $generic := slice "content/r18" "format/doujinshi" "format/color-cover" -}}
+{{- range $page := $pages -}}
+  {{- range $page.Params.tags -}}
+    {{- if and (ne . $tag) (not (in $generic .)) -}}
+      {{- $count := index $counts . | default 0 -}}
+      {{- $counts = merge $counts (dict . (add $count 1)) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $related := slice -}}
+{{- range $key, $value := $counts -}}{{- $related = $related | append (dict "tag" $key "count" $value) -}}{{- end -}}
+{{- $related = sort $related "count" "desc" -}}
+
+<div class="container page-container">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ site.Home.RelPermalink }}">Catalogue</a><span aria-hidden="true">/</span>
+    <a href="{{ "tags/" | relURL }}">Tags</a><span aria-hidden="true">/</span>
+    <span aria-current="page">{{ $label }}</span>
+  </nav>
+
+  <header class="term-head term-head--{{ $groupKey }}">
+    <div class="term-head__copy">
+      <p class="eyebrow">{{ $groupLabel }} tag</p>
+      <h1>{{ $label }}</h1>
+      <p class="term-code">{{ $tag }}</p>
+      {{- with $meta }}<p class="term-desc">{{ .description }}</p>{{ end }}
+    </div>
+    <a class="btn btn--ink term-head__cta" href="{{ $archiveLink }}">Search in catalogue {{ partial "icon.html" "arrow-right" }}</a>
+  </header>
+
+  <div class="term-layout">
+    <div class="term-main">
+      <h2 class="term-results-title">{{ len $pages }} {{ if eq (len $pages) 1 }}work{{ else }}works{{ end }}</h2>
+      <div class="comic-grid">
+        {{- range $pages }}{{ partial "comic-card.html" . }}{{ end -}}
+      </div>
+    </div>
+
+    <aside class="term-aside">
+      {{- if $related }}
+      <div class="related-threads">
+        <h2>Co-occurring tags</h2>
+        <div class="related-thread-list">
+          {{- range first 8 $related }}
+            {{- $rTag := .tag -}}
+            {{- $rMeta := index hugo.Data.taxonomy.tags $rTag -}}
+            {{- $rLabel := $rTag -}}{{ with $rMeta }}{{ $rLabel = .label }}{{ end -}}
+            {{- $rGroup := index (split $rTag "/") 0 }}
+            <a class="related-thread" href="{{ printf "tags/%s/" $rTag | relURL }}">
+              <span class="related-thread__dot tag-chip--{{ $rGroup }}"><span class="tag-chip__mark" aria-hidden="true"></span></span>
+              <span class="related-thread__label">{{ $rLabel }}</span>
+              <span class="related-thread__count">{{ .count }}</span>
+            </a>
+          {{- end }}
+        </div>
+        <p class="related-threads__note">Number of works carrying both tags.</p>
+      </div>
+      {{- end }}
+    </aside>
+  </div>
+</div>
+{{ end }}

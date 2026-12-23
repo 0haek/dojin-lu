@@ -1,0 +1,16 @@
+{{ define "title" }}Page not found · {{ site.Title }}{{ end }}
+{{ define "bodyclass" }}page-not-found{{ end }}
+
+{{ define "main" }}
+<section class="not-found">
+  <div class="container not-found__inner">
+    <p class="not-found__code">404</p>
+    <h1>Page not found</h1>
+    <p>No record lives at that address.</p>
+    <div class="not-found__actions">
+      <a class="btn btn--ink" href="{{ site.Home.RelPermalink }}">Back to the catalogue {{ partial "icon.html" "arrow-right" }}</a>
+      <a class="text-link" href="{{ "tags/" | relURL }}">Browse tags {{ partial "icon.html" "arrow-up-right" }}</a>
+    </div>
+  </div>
+</section>
+{{ end }}

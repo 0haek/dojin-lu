@@ -1,0 +1,4 @@
+{{ define "title" }}{{ site.Title }} — {{ site.Params.tagline }}{{ end }}
+{{ define "bodyclass" }}page-catalogue page-home{{ end }}
+
+{{ define "main" }}{{ partial "catalog-browser.html" . }}{{ end }}

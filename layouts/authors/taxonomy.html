@@ -1,0 +1,32 @@
+{{ define "title" }}Authors · {{ site.Title }}{{ end }}
+{{ define "bodyclass" }}page-authors{{ end }}
+
+{{ define "main" }}
+{{- $terms := site.Taxonomies.authors.Alphabetical -}}
+<div class="container page-container">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ site.Home.RelPermalink }}">Catalogue</a><span aria-hidden="true">/</span><span aria-current="page">Authors</span>
+  </nav>
+
+  <header class="page-head">
+    <div>
+      <h1>Authors</h1>
+      <p class="page-head__meta">{{ len $terms }} {{ if eq (len $terms) 1 }}author{{ else }}authors{{ end }} in the catalogue.</p>
+    </div>
+  </header>
+
+  {{- if $terms }}
+  <div class="author-list">
+    {{- range $terms }}
+    <a class="author-row" href="{{ .Page.RelPermalink }}">
+      <span class="author-row__name">{{ .Page.LinkTitle }}</span>
+      <span class="author-row__count">{{ .Count }} {{ if eq .Count 1 }}work{{ else }}works{{ end }}</span>
+      {{ partial "icon.html" "arrow-right" }}
+    </a>
+    {{- end }}
+  </div>
+  {{- else }}
+  <p class="empty-state">No authors have been listed yet.</p>
+  {{- end }}
+</div>
+{{ end }}

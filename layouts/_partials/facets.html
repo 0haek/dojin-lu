@@ -1,0 +1,67 @@
+{{- $tax := site.Taxonomies.tags -}}
+{{- $groups := hugo.Data.taxonomy.groups -}}
+{{- $tagMeta := hugo.Data.taxonomy.tags -}}
+{{- $other := slice -}}
+{{- range $tag, $term := $tax -}}
+  {{- $matched := false -}}
+  {{- range $groups -}}{{- if hasPrefix $tag (printf "%s/" .key) -}}{{- $matched = true -}}{{- end -}}{{- end -}}
+  {{- if not $matched -}}{{- $other = $other | append (dict "tag" $tag "term" $term) -}}{{- end -}}
+{{- end -}}
+
+<div class="facet-stack">
+  {{- range $group := $groups -}}
+    {{- $prefix := printf "%s/" $group.key -}}
+    {{- $groupTags := slice -}}
+    {{- range $tag, $term := $tax -}}
+      {{- if hasPrefix $tag $prefix -}}{{- $groupTags = $groupTags | append (dict "tag" $tag "term" $term) -}}{{- end -}}
+    {{- end -}}
+    {{- if $groupTags }}
+    <details class="facet-group" data-facet-group="{{ $group.key }}" open>
+      <summary class="facet-group__summary">
+        <span class="facet-group__title"><span class="group-bar group-bar--{{ $group.key }}" aria-hidden="true"></span>{{ $group.label }}</span>
+        <span class="facet-group__meta">{{ len $groupTags }} <span class="facet-chevron" aria-hidden="true">{{ partial "icon.html" "chevron" }}</span></span>
+      </summary>
+      <div class="facet-group__body">
+        {{- range $groupTags -}}
+          {{- $tag := .tag -}}
+          {{- $meta := index $tagMeta $tag -}}
+          {{- $label := $tag -}}{{- if $meta }}{{ $label = $meta.label }}{{ end -}}
+          <div class="facet-item" data-facet-item="{{ $tag }}">
+            <label class="facet-item__label">
+              <input type="checkbox" value="{{ $tag }}" data-filter-tag>
+              <span class="facet-item__box" aria-hidden="true"></span>
+              <span class="facet-item__text">{{ $label }}</span>
+            </label>
+            <button type="button" class="facet-item__not" data-exclude-tag aria-pressed="false" aria-label="Exclude {{ $label }}" title="Exclude this tag">not</button>
+            <span class="facet-item__count" data-facet-count>{{ .term.Count }}</span>
+          </div>
+        {{- end -}}
+      </div>
+    </details>
+    {{- end -}}
+  {{- end -}}
+  {{- if $other }}
+  <details class="facet-group" data-facet-group="other" open>
+    <summary class="facet-group__summary">
+      <span class="facet-group__title"><span class="group-bar group-bar--other" aria-hidden="true"></span>Other tags</span>
+      <span class="facet-group__meta">{{ len $other }} <span class="facet-chevron" aria-hidden="true">{{ partial "icon.html" "chevron" }}</span></span>
+    </summary>
+    <div class="facet-group__body">
+      {{- range $other -}}
+        {{- $tag := .tag -}}
+        {{- $meta := index $tagMeta $tag -}}
+        {{- $label := $tag -}}{{- if $meta }}{{ $label = $meta.label }}{{ end -}}
+        <div class="facet-item" data-facet-item="{{ $tag }}">
+          <label class="facet-item__label">
+            <input type="checkbox" value="{{ $tag }}" data-filter-tag>
+            <span class="facet-item__box" aria-hidden="true"></span>
+            <span class="facet-item__text">{{ $label }}</span>
+          </label>
+          <button type="button" class="facet-item__not" data-exclude-tag aria-pressed="false" aria-label="Exclude {{ $label }}" title="Exclude this tag">not</button>
+          <span class="facet-item__count" data-facet-count>{{ .term.Count }}</span>
+        </div>
+      {{- end -}}
+    </div>
+  </details>
+  {{- end -}}
+</div>

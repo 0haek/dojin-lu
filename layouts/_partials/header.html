@@ -1,0 +1,39 @@
+{{- $catalogueActive := or .IsHome (eq .Section "comics") -}}
+{{- $taxPage := or (eq .Kind "taxonomy") (eq .Kind "term") -}}
+{{- $tagsActive := and $taxPage (eq .Data.Plural "tags") -}}
+{{- $authorsActive := and $taxPage (eq .Data.Plural "authors") -}}
+{{- $aboutActive := and (eq .Kind "page") (eq .Section "") -}}
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="{{ site.Home.RelPermalink }}" aria-label="{{ site.Title }} — home">
+      <span class="brand-stamp" aria-hidden="true">DL</span>
+      <span class="brand-name">Dojin Lu</span>
+    </a>
+
+    <nav class="main-nav" aria-label="Primary navigation">
+      <a href="{{ site.Home.RelPermalink }}"{{ if $catalogueActive }} aria-current="page"{{ end }}>Catalogue</a>
+      <a href="{{ "tags/" | relURL }}"{{ if $tagsActive }} aria-current="page"{{ end }}>Tags</a>
+      <a href="{{ "authors/" | relURL }}"{{ if $authorsActive }} aria-current="page"{{ end }}>Authors</a>
+      <a href="{{ "about/" | relURL }}"{{ if $aboutActive }} aria-current="page"{{ end }}>About</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="header-search" href="{{ site.Home.RelPermalink }}#search" aria-label="Search the catalogue">
+        {{ partial "icon.html" "search" }}
+        <span>Search</span>
+      </a>
+      <details class="nav-drawer">
+        <summary class="nav-drawer__toggle">
+          {{ partial "icon.html" "menu" }}
+          <span>Menu</span>
+        </summary>
+        <nav class="nav-drawer__panel" aria-label="Mobile navigation">
+          <a href="{{ site.Home.RelPermalink }}"{{ if $catalogueActive }} aria-current="page"{{ end }}>Catalogue</a>
+          <a href="{{ "tags/" | relURL }}"{{ if $tagsActive }} aria-current="page"{{ end }}>Tags</a>
+          <a href="{{ "authors/" | relURL }}"{{ if $authorsActive }} aria-current="page"{{ end }}>Authors</a>
+          <a href="{{ "about/" | relURL }}"{{ if $aboutActive }} aria-current="page"{{ end }}>About</a>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>

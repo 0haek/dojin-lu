@@ -1,0 +1,169 @@
+{{ define "title" }}{{ .Title }} · {{ site.Title }}{{ end }}
+{{ define "bodyclass" }}page-comic{{ end }}
+
+{{ define "main" }}
+{{- $p := . -}}
+{{- $tags := .Params.tags | default slice -}}
+{{- $cover := false -}}
+{{- with .Params.cover }}{{ $cover = resources.Get . }}{{ end -}}
+{{- $coverLink := "" -}}
+{{- with $cover }}{{ $coverLink = (.Fit "1600x2304 webp q90").RelPermalink }}{{ end -}}
+{{- $generic := slice "content/r18" "format/doujinshi" "format/color-cover" "format/series" -}}
+{{- $specific := slice -}}
+{{- range $tag := $tags -}}{{ if not (in $generic $tag) }}{{ $specific = $specific | append $tag }}{{ end }}{{ end -}}
+{{- $ranked := slice -}}
+{{- range $other := where site.RegularPages "Section" "comics" -}}
+  {{- if ne $other.Permalink $p.Permalink -}}
+    {{- $common := intersect $specific ($other.Params.tags | default slice) -}}
+    {{- if gt (len $common) 0 -}}
+      {{- $ranked = $ranked | append (dict "page" $other "score" (len $common)) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $ranked = sort $ranked "score" "desc" -}}
+{{- $related := slice -}}
+{{- range first 3 $ranked -}}{{ $related = $related | append .page }}{{ end -}}
+
+<article class="comic-page">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ site.Home.RelPermalink }}">Catalogue</a><span aria-hidden="true">/</span>
+      <span aria-current="page">{{ .Title }}</span>
+    </nav>
+
+    {{- if .Params.sample }}
+    <div class="sample-strip">
+      <span class="sample-strip__label">Demo record</span>
+      <span>Sample metadata — replace or delete this record before publishing.</span>
+    </div>
+    {{- end }}
+
+    <div class="comic-hero">
+      <div class="comic-hero__visual">
+        <figure class="detail-cover">
+          <div class="detail-cover__frame">
+            {{- if $coverLink }}
+            <a class="detail-cover__link" href="{{ $coverLink }}" target="_blank" rel="noopener" aria-label="Open the full-size cover of {{ .Title }}">
+            {{- else }}
+            <div class="detail-cover__link">
+            {{- end }}
+              {{ partial "cover-image.html" (dict "page" . "class" "detail-cover__img" "sizes" "detail" "eager" true) }}
+            {{- if $coverLink }}</a>{{ else }}</div>{{ end }}
+          </div>
+          <figcaption class="detail-cover__caption">
+            <span>{{ with .Params.catalog_id }}Record No. {{ . }}{{ else }}Catalogue record{{ end }}</span>
+            <span>{{ if .Params.adult }}Adult · 18+{{ else }}All ages{{ end }}</span>
+          </figcaption>
+        </figure>
+
+        {{- with .Params.photo }}
+          {{- $photoRes := resources.Get . -}}
+          {{- with $photoRes }}
+          {{- $photoSm := .Resize "1000x webp q78" }}
+          <details class="proof-details">
+            <summary><span>View collection photograph</span><span class="proof-details__plus" aria-hidden="true">+</span></summary>
+            <figure class="proof-figure">
+              <img src="{{ $photoSm.RelPermalink }}" width="{{ $photoSm.Width }}" height="{{ $photoSm.Height }}" loading="lazy" decoding="async" alt="Photograph of the {{ $p.Title }} cover on a cutting mat">
+              <figcaption>Photographed from the collection. Colour and sleeve reflections are in the original.</figcaption>
+            </figure>
+          </details>
+          {{- end }}
+        {{- end }}
+      </div>
+
+      <div class="comic-hero__info">
+        <p class="eyebrow">
+          {{ with .Params.catalog_id }}Record {{ . }}{{ else }}Catalogue record{{ end }}
+          <span class="sep">/</span>
+          {{ partial "author-links.html" (dict "authors" (.Params.authors | default slice) "fallback" "Uncredited on cover") }}
+        </p>
+        <h1 class="comic-title">{{ .Title }}</h1>
+        {{- with .Params.summary }}<p class="comic-summary">{{ . }}</p>{{ end }}
+
+        <div class="comic-pills" aria-label="Reading status">
+          <span class="status-pill status-pill--read">{{ .Params.read_status | default "unread" | humanize }}</span>
+          {{- with .Params.rating }}<span class="status-pill">★ {{ . }} / 5</span>{{ else }}<span class="status-pill status-pill--quiet">Not rated yet</span>{{ end }}
+          {{- if .Params.sample }}<span class="status-pill status-pill--demo">Demo record</span>{{ end }}
+        </div>
+
+        <dl class="comic-facts">
+          <div>
+            <dt>Author</dt>
+            <dd>{{ partial "author-links.html" (dict "authors" (.Params.authors | default slice) "fallback" "Uncredited on cover") }}</dd>
+          </div>
+          <div>
+            <dt>Series</dt>
+            <dd>{{ with .Params.series }}{{ . }}{{ with $p.Params.series_index }} <span class="fact-muted">#{{ . }}</span>{{ end }}{{ else }}<span class="fact-muted">Stand-alone</span>{{ end }}</dd>
+          </div>
+          <div>
+            <dt>Published</dt>
+            <dd>{{ with .Params.release_date }}{{ . }}{{ else }}<span class="fact-muted">Not recorded</span>{{ end }}</dd>
+          </div>
+          <div>
+            <dt>Pages</dt>
+            <dd>{{ with .Params.pages }}{{ . }}{{ else }}<span class="fact-muted">Not recorded</span>{{ end }}</dd>
+          </div>
+          <div>
+            <dt>Language</dt>
+            <dd>{{ with .Params.language }}{{ . }}{{ else }}<span class="fact-muted">Not recorded</span>{{ end }}</dd>
+          </div>
+          <div>
+            <dt>Condition</dt>
+            <dd>{{ .Params.condition | default "Unassessed" }}</dd>
+          </div>
+        </dl>
+
+        <div class="comic-tags">
+          <div class="mini-heading">
+            <h2 class="eyebrow">Tags</h2>
+            <a class="mini-link" href="{{ "tags/" | relURL }}">All tags {{ partial "icon.html" "arrow-up-right" }}</a>
+          </div>
+          {{ partial "tag-groups.html" (dict "page" . "tags" $tags) }}
+        </div>
+      </div>
+    </div>
+
+    <div class="comic-after">
+      <div class="comic-note">
+        <h2 class="eyebrow">Notes</h2>
+        <div class="prose">{{ .Content }}</div>
+      </div>
+      <aside class="record-box" aria-label="Record details">
+        <p class="eyebrow">Record</p>
+        <dl>
+          <div><dt>Filed</dt><dd>{{ .Date.Format "2 Jan 2006" }}</dd></div>
+          <div><dt>Age</dt><dd>{{ if .Params.adult }}18+{{ else }}All ages{{ end }}</dd></div>
+          <div><dt>Permalink</dt><dd class="record-box__path">{{ .RelPermalink }}</dd></div>
+        </dl>
+      </aside>
+    </div>
+
+    {{- if $related }}
+    <section class="related-section" aria-labelledby="related-title">
+      <div class="related-head">
+        <h2 id="related-title">Related works</h2>
+        <p class="eyebrow">Shared tags</p>
+      </div>
+      <div class="comic-grid">
+        {{- range $related }}{{ partial "comic-card.html" . }}{{ end -}}
+      </div>
+    </section>
+    {{- end }}
+
+    <nav class="entry-pager" aria-label="Adjacent records">
+      {{- with .PrevInSection }}
+      <a class="entry-pager__link entry-pager__link--prev" href="{{ .RelPermalink }}">
+        <span class="eyebrow">{{ partial "icon.html" "arrow-left" }} Previous</span>
+        <span class="entry-pager__title">{{ .Title }}</span>
+      </a>
+      {{- else }}<span class="entry-pager__spacer" aria-hidden="true"></span>{{ end }}
+      {{- with .NextInSection }}
+      <a class="entry-pager__link entry-pager__link--next" href="{{ .RelPermalink }}">
+        <span class="eyebrow">Next {{ partial "icon.html" "arrow-right" }}</span>
+        <span class="entry-pager__title">{{ .Title }}</span>
+      </a>
+      {{- end }}
+    </nav>
+  </div>
+</article>
+{{ end }}

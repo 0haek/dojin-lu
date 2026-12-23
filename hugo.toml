@@ -1,0 +1,55 @@
+# Local default. Deployment overrides it: GitHub Actions passes SITE_URL from
+# configure-pages, and Cloudflare Pages supplies CF_PAGES_URL to build.sh.
+baseURL = "http://localhost:1313/"
+locale = "en"
+defaultContentLanguage = "en"
+title = "Dojin Lu"
+enableRobotsTXT = true
+
+contentDir = "catalogue/content"
+dataDir = "catalogue/data"
+assetDir = "catalogue/assets"
+staticDir = "static"
+
+# The Obsidian vault lives in catalogue/, separate from the Hugo code.
+# The three *Dir settings above keep content, images, and taxonomy data there.
+buildDrafts = false
+buildFuture = false
+enableEmoji = false
+
+[taxonomies]
+  tag = "tags"
+  author = "authors"
+
+[permalinks]
+  comics = "/comics/:slug/"
+
+[params]
+  description = "Dojin Lu is a personal, hand-tagged catalogue of doujinshi and fan-made comics."
+  tagline = "A personal doujinshi catalogue"
+  author = "Dojin Lu"
+  ageGateKey = "dojin-lu:age-ok:v1"
+  footerNote = "A private reading catalogue. No downloadable files are hosted here. Cover art and characters remain the property of their creators."
+
+[markup.goldmark.renderer]
+  unsafe = false
+
+[markup.goldmark.parser]
+  wrapStandAloneImageWithinParagraph = false
+
+[markup.goldmark.extensions]
+  definitionList = true
+  footnote = true
+  strikethrough = true
+  table = true
+  taskList = true
+
+[markup.tableOfContents]
+  startLevel = 2
+  endLevel = 3
+
+[minify]
+  [minify.tdewolff.html]
+    keepDefaultAttrVals = false
+    keepDocumentTags = true
+    keepEndTags = true

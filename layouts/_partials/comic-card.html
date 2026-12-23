@@ -1,0 +1,35 @@
+{{- $p := . -}}
+{{- $tags := $p.Params.tags | default slice -}}
+{{- $authors := $p.Params.authors | default slice -}}
+{{- $searchBits := slice $p.Title (delimit $authors ", ") ($p.Params.summary | default "") -}}
+{{- range $tags -}}
+  {{- $searchBits = $searchBits | append . -}}
+  {{- with index hugo.Data.taxonomy.tags . -}}{{- $searchBits = $searchBits | append .label -}}{{- end -}}
+{{- end -}}
+<article class="comic-card" data-card
+  data-title="{{ $p.Title }}"
+  data-author="{{ delimit $authors ", " | default "Uncredited on cover" }}"
+  data-weight="{{ $p.Weight }}"
+  data-rating="{{ $p.Params.rating | default 0 }}"
+  data-catalogued="{{ $p.Date.Format "2006-01-02" }}"
+  data-tags="{{ delimit $tags "|" }}"
+  data-search="{{ delimit $searchBits " " | lower }}">
+  <a class="comic-card__cover" href="{{ $p.RelPermalink }}" aria-label="Open {{ $p.Title }}">
+    {{ partial "cover-image.html" (dict "page" $p "class" "comic-card__img" "sizes" "card") }}
+    {{ with $p.Params.catalog_id }}<span class="comic-card__index">No. {{ . }}</span>{{ end }}
+    {{ if $p.Params.adult }}<span class="comic-card__adult" aria-label="Adults only">18+</span>{{ end }}
+  </a>
+  <div class="comic-card__body">
+    <h3 class="comic-card__title"><a href="{{ $p.RelPermalink }}">{{ $p.Title }}</a></h3>
+    <p class="comic-card__byline">
+      <span class="comic-card__creator">{{ partial "author-links.html" (dict "authors" $authors "fallback" "Uncredited on cover") }}</span>
+      {{ with $p.Params.series }}<span class="comic-card__dot" aria-hidden="true">·</span><span>{{ . }}{{ with $p.Params.series_index }} #{{ . }}{{ end }}</span>{{ end }}
+      {{ if $p.Params.sample }}<span class="demo-flag">Demo</span>{{ end }}
+    </p>
+    <ul class="comic-card__tags" aria-label="Selected tags">
+      {{ range first 3 $tags }}<li>{{ partial "tag-chip.html" (dict "tag" . "compact" true) }}</li>{{ end }}
+      {{ if gt (len $tags) 3 }}<li><span class="tag-more">+{{ sub (len $tags) 3 }}</span></li>{{ end }}
+    </ul>
+    <p class="comic-card__stats"><span>{{ len $tags }} tags</span><span>{{ $p.Date.Format "2006-01-02" }}</span></p>
+  </div>
+</article>

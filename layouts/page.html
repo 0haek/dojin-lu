@@ -1,0 +1,17 @@
+{{ define "title" }}{{ .Title }} · {{ site.Title }}{{ end }}
+{{ define "bodyclass" }}page-about{{ end }}
+
+{{ define "main" }}
+<div class="container page-container">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ site.Home.RelPermalink }}">Catalogue</a><span aria-hidden="true">/</span><span aria-current="page">{{ .Title }}</span>
+  </nav>
+  <header class="page-head">
+    <div>
+      <h1>{{ .Title }}</h1>
+      <p class="page-head__meta">{{ .Params.description }}</p>
+    </div>
+  </header>
+  <article class="prose about-prose">{{ .Content }}</article>
+</div>
+{{ end }}

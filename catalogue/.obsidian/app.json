@@ -1,0 +1,15 @@
+{
+  "attachmentFolderPath": "assets/covers",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "content/comics",
+  "useMarkdownLinks": true,
+  "newLinkFormat": "relative",
+  "alwaysUpdateLinks": true,
+  "showInlineTitle": true,
+  "promptDelete": true,
+  "trashOption": "local",
+  "userIgnoreFilters": [
+    "assets/css/",
+    "assets/js/"
+  ]
+}

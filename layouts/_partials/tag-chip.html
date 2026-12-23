@@ -1,0 +1,10 @@
+{{- $raw := .tag -}}
+{{- $meta := index hugo.Data.taxonomy.tags $raw -}}
+{{- $label := $raw -}}
+{{- if $meta }}{{ $label = $meta.label }}{{ end -}}
+{{- $group := index (split $raw "/") 0 -}}
+{{- if .plain -}}
+<span class="tag-chip tag-chip--{{ $group }}{{ if .compact }} tag-chip--compact{{ end }}"><span class="tag-chip__mark" aria-hidden="true"></span>{{ $label }}</span>
+{{- else -}}
+<a class="tag-chip tag-chip--{{ $group }}{{ if .compact }} tag-chip--compact{{ end }}" href="{{ printf "tags/%s/" $raw | relURL }}"{{ with $meta }} title="{{ .description }}"{{ end }}><span class="tag-chip__mark" aria-hidden="true"></span>{{ $label }}</a>
+{{- end -}}

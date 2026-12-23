@@ -1,0 +1,62 @@
+/*
+ * A light paper-and-ink tint for the Obsidian editing view.
+ * The published site has its own stylesheet; this snippet only makes the
+ * vault feel like the same notebook while you file records.
+ */
+
+.theme-light {
+  --background-primary: #f5f0e5;
+  --background-primary-alt: #eee7da;
+  --background-secondary: #ebe4d6;
+  --background-secondary-alt: #e4dccd;
+  --background-modifier-border: rgba(23, 21, 16, 0.18);
+  --background-modifier-border-hover: rgba(23, 21, 16, 0.35);
+  --text-normal: #1d1a15;
+  --text-muted: #786f61;
+  --text-faint: #968c7d;
+  --text-accent: #a43a23;
+  --text-accent-hover: #7f2816;
+  --interactive-accent: #cf492b;
+  --interactive-accent-hover: #b13c22;
+  --blockquote-border-color: #cf492b;
+  --h1-color: #1d1a15;
+  --h2-color: #1d1a15;
+  --h3-color: #1d1a15;
+}
+
+.markdown-rendered h1,
+.markdown-rendered h2,
+.markdown-rendered h3,
+.markdown-rendered .inline-title {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+}
+
+.markdown-rendered h1 {
+  font-size: 2.2em;
+  line-height: 1.02;
+}
+
+.markdown-rendered h2 {
+  padding-bottom: 0.16em;
+  border-bottom: 1px solid rgba(23, 21, 16, 0.18);
+}
+
+.markdown-rendered blockquote {
+  border-left-width: 3px;
+  background: rgba(23, 21, 16, 0.035);
+  padding: 0.7em 1em;
+}
+
+.markdown-rendered code {
+  border: 1px solid rgba(23, 21, 16, 0.13);
+  border-radius: 2px;
+  background: rgba(23, 21, 16, 0.05);
+  color: #1d1a15;
+}
+
+.metadata-property[data-property-key="tags"] {
+  --pill-color: #513292;
+  --pill-background: rgba(101, 72, 151, 0.09);
+}

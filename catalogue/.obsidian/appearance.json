@@ -1,0 +1,9 @@
+{
+  "accentColor": "#cf492b",
+  "theme": "moonstone",
+  "baseFontSize": 16,
+  "enabledCssSnippets": [
+    "dojin-lu"
+  ],
+  "showRibbon": true
+}

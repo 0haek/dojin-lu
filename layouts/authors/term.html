@@ -1,0 +1,27 @@
+{{ define "title" }}{{ .Data.Term }} · {{ site.Title }}{{ end }}
+{{ define "bodyclass" }}page-author{{ end }}
+
+{{ define "main" }}
+{{- $name := .Data.Term -}}
+{{- $pages := .Pages.ByWeight -}}
+<div class="container page-container">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ site.Home.RelPermalink }}">Catalogue</a><span aria-hidden="true">/</span>
+    <a href="{{ "authors/" | relURL }}">Authors</a><span aria-hidden="true">/</span>
+    <span aria-current="page">{{ $name }}</span>
+  </nav>
+
+  <header class="term-head term-head--author">
+    <div class="term-head__copy">
+      <p class="eyebrow">Author</p>
+      <h1>{{ $name }}</h1>
+      <p class="term-desc">{{ len $pages }} {{ if eq (len $pages) 1 }}work{{ else }}works{{ end }} by this author in the catalogue.</p>
+    </div>
+  </header>
+
+  <h2 class="term-results-title">{{ len $pages }} {{ if eq (len $pages) 1 }}work{{ else }}works{{ end }}</h2>
+  <div class="comic-grid">
+    {{- range $pages }}{{ partial "comic-card.html" . }}{{ end -}}
+  </div>
+</div>
+{{ end }}
