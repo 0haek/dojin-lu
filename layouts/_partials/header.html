@@ -6,7 +6,7 @@
 <header class="site-header">
   <div class="container header-inner">
     <a class="brand" href="{{ site.Home.RelPermalink }}" aria-label="{{ site.Title }} — home">
-      <span class="brand-stamp" aria-hidden="true">DL</span>
+      <img class="brand-stamp" src="{{ "apple-touch-icon.png" | relURL }}" width="32" height="32" alt="">
       <span class="brand-name">Dojin Lu</span>
     </a>
 
@@ -22,6 +22,10 @@
         {{ partial "icon.html" "search" }}
         <span>Search</span>
       </a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false" title="Switch to dark theme">
+        <span class="theme-toggle__icon theme-toggle__icon--moon">{{ partial "icon.html" "moon" }}</span>
+        <span class="theme-toggle__icon theme-toggle__icon--sun">{{ partial "icon.html" "sun" }}</span>
+      </button>
       <details class="nav-drawer">
         <summary class="nav-drawer__toggle">
           {{ partial "icon.html" "menu" }}

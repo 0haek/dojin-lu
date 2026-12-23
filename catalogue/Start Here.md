@@ -13,7 +13,7 @@ This folder is the **Obsidian vault** and the only place catalogue content lives
 4. **Add a photo (optional).** Put the collection photo in `assets/photos/` and set `photo: "photos/<filename>"`. It appears in the expandable “View collection photograph” panel.
 5. **Tag it.** Tags are nested keys in the `tags` property: `fandom/arknights`, `trait/glasses`, `theme/romance`. Obsidian treats these as native nested tags; the site turns each one into a described, filterable page. Copy keys from [[Tag Workbook]].
 6. **Credit the author.** Add the printed name to the `authors` list, e.g. `Sarasenia`. That creates `/authors/sarasenia/` and links the name from every card and record page. Use the same spelling for all works by that author.
-7. **Write the note.** Anything under the frontmatter becomes the **Curator’s note** on the record page. Keep private information out — the note is published.
+7. **Write the note.** Anything under the frontmatter becomes the **Admin Review** section on the record page. Keep private information out — the note is published.
 8. **Preview.** From the repository root, run `hugo server --baseURL http://localhost:1313/` and open `http://localhost:1313/`.
 9. **Publish.** Commit the vault changes and push to `main`. See “Publishing” below.
 
@@ -33,7 +33,7 @@ python3 scripts/new_comic.py "My New Comic" \
   --tags "format/doujinshi,content/r18"
 ```
 
-Then open the new note in Obsidian to add tags and the curator’s note. Run the helper from the repository root, not from inside the vault. Use `--help` for all flags and `--dry-run` to look before writing.
+Then open the new note in Obsidian to add tags and the Admin Review text. Run the helper from the repository root, not from inside the vault. Use `--help` for all flags and `--dry-run` to look before writing.
 
 ## Adding a tag
 
@@ -65,9 +65,12 @@ Put the author's name in the `authors` list. No separate registration file is ne
 | About page (public description, content note, credits) | [[content/about]] |
 | Catalogue heading, filters, search, toolbar | `layouts/_partials/catalog-browser.html` and its partials |
 | Colours, type, spacing, layout | `assets/css/main.css` (fingerprinted by Hugo at build) |
+| Light and dark palette | `assets/css/main.css` → `:root` and `:root[data-theme="dark"]` |
 | Filtering, search, age gate, menus | `assets/js/app.js` (fingerprinted by Hugo at build) |
 
 The site is deliberately theme-less: the layouts in `layouts/` are yours, with no upstream theme to fight.
+
+The header’s sun/moon button switches the palette on every page. A reader’s explicit light or dark choice is saved in their browser; before they choose, the site follows their system setting.
 
 ## Publishing
 

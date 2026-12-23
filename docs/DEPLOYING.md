@@ -111,7 +111,9 @@ Then upload **the contents of `public/`** to any static host (Netlify, Render, a
 - [ ] The filtered URL reloads with the same filters and counts.
 - [ ] `/tags/` lists 44 sample tags and the search box filters them.
 - [ ] `/authors/` lists four authors; opening **Sarasenia** shows the two Sarasenia records, and author names on cards and record pages link there.
+- [ ] The header’s theme button switches every page between light and dark; the choice survives navigation, and the age gate stays readable in both.
 - [ ] On a narrow window, **Filters** opens the drawer and **Menu** opens the navigation panel.
+- [ ] A record’s **Admin Review** section shows the note text.
 - [ ] An unknown URL shows the custom “Page not found” 404 on GitHub Pages/Cloudflare.
 - [ ] The old sample notices are gone after you set `sample: false` on real records.
 

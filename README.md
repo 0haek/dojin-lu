@@ -13,12 +13,13 @@ This repository contains a working prototype with five demo records based on the
 - **Catalogue front page** with live search, a sticky facet rail, include/exclude logic, sort, grid/list views, empty state, and shareable URL state. `/comics/` renders the same catalogue as an alias for old links.
 - **Tag system** with `group/slug` namespaced tags, per-group colours, descriptions, a searchable tag index, individual tag pages, and co-occurrence counts for related tags.
 - **Author pages** at `/authors/` and `/authors/<slug>/`; author names on cards and records link to a page listing every work by that author.
-- **Comic records** with a cover, compact metadata, grouped tags, a curator note, an optional collection photograph, related records, and previous/next navigation.
+- **Comic records** with a cover, readable metadata, grouped tags, an **Admin Review** section, an optional collection photograph, related records, and previous/next navigation.
 - **18+ age gate** stored in the browser, with a working no-JavaScript fallback for entering; a static site cannot enforce age verification server-side.
 - **Obsidian vault** in `catalogue/` with templates, property types, a vault guide, a tag workbook, and a paper-toned editor snippet.
 - **Zero-dependency helpers** for scaffolding notes, validating the vault, ingesting images (and stripping EXIF where Pillow or ImageMagick is available), and building.
 - **Deployment** ready for GitHub Pages and Cloudflare Pages, including a GitHub Actions workflow and subpath-safe URLs.
 - **No webfonts.** Text uses the operating system's standard sans-serif stack, with a system monospace stack for keys and small labels. No CDN, analytics, database, or client framework.
+- **Light and dark themes** with a persistent header toggle that works on every page; the first visit follows the reader's system preference.
 - Fingerprinted CSS and JavaScript URLs, so a browser cache cannot mix an old stylesheet with new HTML.
 
 ## Screenshots
@@ -30,6 +31,8 @@ This repository contains a working prototype with five demo records based on the
 | ![Tags](docs/screenshots/tags.jpg) | ![Authors index](docs/screenshots/authors.jpg) |
 | **Mobile catalogue** | **Author page** |
 | ![Mobile catalogue](docs/screenshots/mobile-catalogue.jpg) | ![Author page](docs/screenshots/author.jpg) |
+| **Catalogue, dark mode** | **Record, dark mode** |
+| ![Catalogue in dark mode](docs/screenshots/dark-home.jpg) | ![Comic record in dark mode](docs/screenshots/dark-record.jpg) |
 
 ## Quick start
 
@@ -62,7 +65,7 @@ The short version: **edit the vault in Obsidian, then commit and push.**
    - Name the file in lowercase-with-hyphens. `my-new-comic.md` becomes `/comics/my-new-comic/`.
    - Fill in `title`, `date`, `authors`, `summary`, and `tags`.
    - Add a cover to `assets/covers/` and set the `cover` property to `covers/<filename>` (relative to `catalogue/assets/`, not including `assets/`).
-   - Write the note text below the frontmatter. That text becomes the **Curator’s note** on the site.
+   - Write the note text below the frontmatter. That text becomes the **Admin Review** section on the site.
 4. Preview locally with `./scripts/dev.sh` if you want to check it before pushing.
 5. Commit the changed files and push to `main`. The included GitHub Actions workflow — or a connected Cloudflare Pages project — rebuilds and publishes the site.
 
@@ -75,7 +78,7 @@ python3 scripts/new_comic.py "My New Comic" \
   --tags "format/doujinshi,content/r18"
 ```
 
-That creates the note and converts/copies the cover into `assets/covers/`. Then open the vault in Obsidian to add tags, summary, and the curator’s note. Use `--help` for all flags and `--dry-run` to see what it would write.
+That creates the note and converts/copies the cover into `assets/covers/`. Then open the vault in Obsidian to add tags, summary, and the Admin Review text. Use `--help` for all flags and `--dry-run` to see what it would write.
 
 For pushing without a terminal, use **GitHub Desktop** (or the community Obsidian Git plugin). You do not need to touch `public/` — it is generated output and is ignored by Git.
 
@@ -107,7 +110,7 @@ Everything is plain YAML frontmatter. Blank is a valid value: the site prints �
 | `adult` | no | `true`/`false`; controls the 18+ badge and age line. Defaults to `true` in the template. |
 | `sample` | no | `true` adds the “Demo record” notices. Remove or set false for real entries. |
 | `weight` | no | Shelf order, lower first. Defaults to 100. |
-| `body` | no | Markdown below the frontmatter becomes the curator’s note. |
+| `body` | no | Markdown below the frontmatter becomes the Admin Review section. |
 
 ## How the tags work
 
@@ -208,7 +211,7 @@ Full checklists, custom-domain notes, and troubleshooting are in [docs/DEPLOYING
 
 ## Before you go public
 
-- **Pick the real name.** “Dojin Lu” is the working name from the folder. Change `title`, `description`, `tagline`, `author`, and the footer wording in `hugo.toml`; update the brand text in `layouts/_partials/header.html` and `layouts/_partials/footer.html`, plus the `DL` marks in the header and share card as desired.
+- **Pick the real name.** “Dojin Lu” is the working name from the folder. Change `title`, `description`, `tagline`, `author`, and the footer wording in `hugo.toml`; update the brand text in `layouts/_partials/header.html` and `layouts/_partials/footer.html`. The header icon is the supplied image (`static/apple-touch-icon.png`); the share card has its own `DL` mark.
 - **Refresh the share card.** `static/og-card.png` is a static 1200×630 image. Replace it with any image of the same size (and filename) when your name or branding changes.
 - **Replace or complete the five demo records** and set `sample: false` in each, or delete them and their covers. The tag vocabulary is a light demo set drawn from the covers plus a couple of creator/fandom lookups — not a deep bibliographic backfill. Treat creator credits and the partly obscured `BATORY` title as provisional and check colophons. The `Good Teacher 4` creator “Nodo” is from public listings rather than the photographed cover.
 - **Review the content and legal position.** The sample covers belong to their respective creators. No downloads are hosted; the site is a catalogue with commentary. Decide whether a license and a takedown/contact route suit your public instance. No licence has been chosen for this code.
@@ -222,7 +225,7 @@ Full checklists, custom-domain notes, and troubleshooting are in [docs/DEPLOYING
 - The age gate is enforced visually and by localStorage only. It is not suitable as a compliance or access-control mechanism.
 - There is no in-browser editor or write API by design: Obsidian/Markdown + Git is the source of truth. There is no PDF/archive reader and no file downloads.
 - There are no webfonts or runtime third-party requests; the interface uses standard system sans-serif and monospace stacks.
-- The site was tested locally in current Chromium (headless) at desktop and mobile sizes, including keyboard search, facet combinations, exclusion, URL hydration, author pages and links, mobile filter drawer, mobile menu, tag search, the no-JavaScript age fallback, and a GitHub-Pages-style subpath build. It has not been deployed to a live hosting account from this environment.
+- The site was tested locally in current Chromium (headless) at desktop and mobile sizes, including keyboard search, facet combinations, exclusion, URL hydration, author pages and links, light/dark theme switching and persistence, mobile filter drawer, mobile menu, tag search, the no-JavaScript age fallback, and a GitHub-Pages-style subpath build. It is deployed at GitHub Pages.
 
 ## Credits and licences
 

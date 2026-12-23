@@ -21,8 +21,20 @@
   <meta name="description" content="{{ $description | plainify | htmlUnescape }}">
   {{- if eq .Kind "404" }}<meta name="robots" content="noindex">{{ end }}
   <link rel="canonical" href="{{ .Permalink }}">
-  <meta name="theme-color" content="#f4f2ec">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" id="theme-color" content="#f4f2ec">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      var theme = null;
+      try { theme = window.localStorage.getItem('dojin-lu:theme'); } catch (error) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+      var themeColor = document.getElementById('theme-color');
+      if (themeColor) themeColor.setAttribute('content', theme === 'dark' ? '#131512' : '#f4f2ec');
+    })();
+  </script>
 
   <meta property="og:site_name" content="{{ site.Title }}">
   <meta property="og:locale" content="en_US">

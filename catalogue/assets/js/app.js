@@ -87,6 +87,59 @@
     });
   }
 
+  function setupTheme() {
+    var key = 'dojin-lu:theme';
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-theme-toggle]'));
+    if (!buttons.length) return;
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function storedTheme() {
+      try {
+        var value = window.localStorage.getItem(key);
+        return value === 'dark' || value === 'light' ? value : null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function applyTheme(theme, persist) {
+      var dark = theme === 'dark';
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      if (persist) {
+        try {
+          window.localStorage.setItem(key, dark ? 'dark' : 'light');
+        } catch (error) {}
+      }
+      buttons.forEach(function (button) {
+        button.setAttribute('aria-pressed', String(dark));
+        button.setAttribute('title', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      });
+      var meta = document.getElementById('theme-color');
+      if (meta) meta.setAttribute('content', dark ? '#131512' : '#f4f2ec');
+    }
+
+    applyTheme(
+      storedTheme() || root.getAttribute('data-theme') || (media.matches ? 'dark' : 'light'),
+      false
+    );
+
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+      });
+    });
+
+    if (media.addEventListener) {
+      media.addEventListener('change', function (event) {
+        if (!storedTheme()) applyTheme(event.matches ? 'dark' : 'light', false);
+      });
+    } else if (media.addListener) {
+      media.addListener(function (event) {
+        if (!storedTheme()) applyTheme(event.matches ? 'dark' : 'light', false);
+      });
+    }
+  }
+
   function setupArchive() {
     var app = document.getElementById('archive-app');
     if (!app) return;
@@ -538,6 +591,7 @@
     });
   }
 
+  setupTheme();
   setupAgeGate();
   setupNavDrawer();
   setupArchive();
