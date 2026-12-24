@@ -3,21 +3,14 @@
     "title": "text",
     "authors": "multitext",
     "cover": "text",
-    "photo": "text",
     "catalog_id": "text",
-    "adult": "checkbox",
     "sample": "checkbox",
-    "weight": "number",
+    "hidden": "checkbox",
     "date": "date",
     "series": "text",
     "series_index": "number",
-    "release_date": "date",
     "pages": "number",
     "language": "text",
-    "condition": "text",
-    "read_status": "text",
-    "rating": "number",
-    "summary": "text",
     "tags": "tags"
   }
 }

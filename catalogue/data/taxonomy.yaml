@@ -14,9 +14,6 @@ groups:
   - key: character
     label: Characters
     blurb: Who appears in the work.
-  - key: pairing
-    label: Pairings
-    blurb: Who shares the cover.
   - key: theme
     label: Themes
     blurb: Genre, setting, and story weather.
@@ -59,13 +56,6 @@ tags:
   "character/teacher":
     label: Teacher
     description: A teacher character. Split this into a named tag if the series needs one.
-
-  "pairing/silverash-x-doctor":
-    label: SilverAsh × The Doctor
-    description: SilverAsh with the female Doctor.
-  "pairing/zayne-x-mc-x-caleb":
-    label: Zayne × MC × Caleb
-    description: The Zayne, MC, and Caleb trio as billed on the cover.
 
   "theme/fantasy":
     label: Fantasy
@@ -169,3 +159,6 @@ tags:
   "format/fanbook":
     label: Fanbook
     description: A fan-made book tied to an existing series.
+  "format/b5":
+    label: B5
+    description: B5-size paper, the standard trim for most doujinshi.

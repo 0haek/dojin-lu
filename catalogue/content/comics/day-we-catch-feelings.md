@@ -3,26 +3,18 @@ title: "The Day We Catch Feelings"
 authors:
   - "KILLZ"
 cover: "covers/day-we-catch-feelings.jpg"
-photo: "photos/day-we-catch-feelings.jpg"
 catalog_id: "002"
-adult: true
 sample: true
-weight: 20
+hidden: false
 date: "2026-12-18"
 series:
 series_index:
-release_date:
 pages:
 language:
-condition: "Unassessed"
-read_status: "unread"
-rating:
-summary: "A Love and Deepspace fanbook with Zayne, MC, and Caleb on the cover."
 tags:
   - fandom/love-and-deepspace
   - theme/romance
   - content/r18
-  - pairing/zayne-x-mc-x-caleb
   - character/zayne
   - character/mc
   - character/caleb
@@ -38,5 +30,6 @@ tags:
   - format/doujinshi
   - format/fanbook
   - format/color-cover
+  - format/b5
 ---
-The cover identifies the fandom and the three-character pairing. Add a synopsis, author details, and your own rating.
+The cover identifies the fandom and the three-character pairing. Add author details and colophon notes here.

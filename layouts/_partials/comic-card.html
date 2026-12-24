@@ -1,7 +1,8 @@
 {{- $p := . -}}
 {{- $tags := $p.Params.tags | default slice -}}
+{{- $isAdult := in $tags "content/r18" -}}
 {{- $authors := $p.Params.authors | default slice -}}
-{{- $searchBits := slice $p.Title (delimit $authors ", ") ($p.Params.summary | default "") -}}
+{{- $searchBits := slice $p.Title (delimit $authors ", ") -}}
 {{- range $tags -}}
   {{- $searchBits = $searchBits | append . -}}
   {{- with index hugo.Data.taxonomy.tags . -}}{{- $searchBits = $searchBits | append .label -}}{{- end -}}
@@ -9,15 +10,14 @@
 <article class="comic-card" data-card
   data-title="{{ $p.Title }}"
   data-author="{{ delimit $authors ", " | default "Uncredited on cover" }}"
-  data-weight="{{ $p.Weight }}"
-  data-rating="{{ $p.Params.rating | default 0 }}"
+  data-catalog="{{ $p.Params.catalog_id }}"
   data-catalogued="{{ $p.Date.Format "2006-01-02" }}"
   data-tags="{{ delimit $tags "|" }}"
   data-search="{{ delimit $searchBits " " | lower }}">
   <a class="comic-card__cover" href="{{ $p.RelPermalink }}" aria-label="Open {{ $p.Title }}">
     {{ partial "cover-image.html" (dict "page" $p "class" "comic-card__img" "sizes" "card") }}
     {{ with $p.Params.catalog_id }}<span class="comic-card__index">No. {{ . }}</span>{{ end }}
-    {{ if $p.Params.adult }}<span class="comic-card__adult" aria-label="Adults only">18+</span>{{ end }}
+    {{ if $isAdult }}<span class="comic-card__adult" aria-label="Adults only">18+</span>{{ end }}
   </a>
   <div class="comic-card__body">
     <h3 class="comic-card__title"><a href="{{ $p.RelPermalink }}">{{ $p.Title }}</a></h3>

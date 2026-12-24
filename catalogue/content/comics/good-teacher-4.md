@@ -3,21 +3,14 @@ title: "Good Teacher 4"
 authors:
   - "Nodo"
 cover: "covers/good-teacher-4.jpg"
-photo: "photos/good-teacher-4.jpg"
 catalog_id: "001"
-adult: true
 sample: true
-weight: 10
+hidden: false
 date: "2026-12-18"
 series: "Good Teacher"
 series_index: 4
-release_date:
 pages:
 language:
-condition: "Unassessed"
-read_status: "unread"
-rating:
-summary: "Demo record for volume 4 of the Good Teacher series — a bespectacled teacher in office attire."
 tags:
   - fandom/original
   - theme/workplace
@@ -33,5 +26,6 @@ tags:
   - format/doujinshi
   - format/series
   - format/color-cover
+  - format/b5
 ---
-Volume 4 is entered as a series item. Add author credits, page count, and condition notes from the colophon.
+Volume 4 is entered as a series item. Add author credits and a page count from the colophon.

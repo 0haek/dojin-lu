@@ -5,21 +5,21 @@
 {{- with $page.Params.cover }}{{- $cover = resources.Get . -}}{{- end -}}
 {{- if $cover -}}
   {{- if eq $size "detail" -}}
-    {{- $small := $cover.Fit "480x690 webp q80" -}}
-    {{- $mid := $cover.Fit "900x1295 webp q85" -}}
-    {{- $wide := $cover.Fit "1352x1944 webp q86" -}}
-    <img class="{{ $class }}" src="{{ $mid.RelPermalink }}" srcset="{{ $small.RelPermalink }} {{ $small.Width }}w, {{ $mid.RelPermalink }} {{ $mid.Width }}w, {{ $wide.RelPermalink }} {{ $wide.Width }}w" sizes="(max-width: 800px) 92vw, 480px" width="{{ $mid.Width }}" height="{{ $mid.Height }}" alt="Cover of {{ $page.Title }}" decoding="async"{{ if .eager }} fetchpriority="high"{{ end }}>
+    {{- $small := $cover.Fit "480x640 webp q80" -}}
+    {{- $mid := $cover.Fit "900x1200 webp q85" -}}
+    {{- $wide := $cover.Fit "1352x1803 webp q86" -}}
+    <img class="{{ $class }}" src="{{ $mid.RelPermalink }}" srcset="{{ $small.RelPermalink }} {{ $small.Width }}w, {{ $mid.RelPermalink }} {{ $mid.Width }}w, {{ $wide.RelPermalink }} {{ $wide.Width }}w" sizes="(max-width: 800px) 92vw, 480px" width="{{ $mid.Width }}" height="{{ $mid.Height }}" alt="Photograph of the cover of {{ $page.Title }}" decoding="async"{{ if .eager }} fetchpriority="high"{{ end }}>
   {{- else if eq $size "hero" -}}
-    {{- $img := $cover.Fit "660x950 webp q84" -}}
-    <img class="{{ $class }}" src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt="Cover of {{ $page.Title }}" decoding="async"{{ if .eager }} fetchpriority="high"{{ else }} loading="lazy"{{ end }}>
+    {{- $img := $cover.Fit "660x880 webp q84" -}}
+    <img class="{{ $class }}" src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt="Photograph of the cover of {{ $page.Title }}" decoding="async"{{ if .eager }} fetchpriority="high"{{ else }} loading="lazy"{{ end }}>
   {{- else -}}
-    {{- $img := $cover.Fit "560x806 webp q82" -}}
-    <img class="{{ $class }}" src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt="Cover of {{ $page.Title }}" loading="lazy" decoding="async">
+    {{- $img := $cover.Fit "560x747 webp q82" -}}
+    <img class="{{ $class }}" src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt="Photograph of the cover of {{ $page.Title }}" loading="lazy" decoding="async">
   {{- end -}}
 {{- else -}}
-  <div class="cover-missing {{ $class }}" role="img" aria-label="No cover has been added for {{ $page.Title }}">
+  <div class="cover-missing {{ $class }}" role="img" aria-label="No image has been added for {{ $page.Title }}">
     <span class="cover-missing__glyph" aria-hidden="true">DL</span>
     <span class="cover-missing__title">{{ $page.Title }}</span>
-    <span class="cover-missing__small">No cover yet</span>
+    <span class="cover-missing__small">No image yet</span>
   </div>
 {{- end -}}

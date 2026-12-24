@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Scaffold one comic note and (optionally) ingest its cover/photo.
+"""Scaffold one comic note and (optionally) ingest its original image.
 
 Examples:
   python3 scripts/new_comic.py "My New Comic" --author "Circle Name" \
-    --cover ~/Pictures/cover.jpg --tags "format/doujinshi,content/r18"
+    --cover ~/Pictures/cover.jpg --tags "format/doujinshi,content/r18,format/b5"
 
 The generated note is ordinary Markdown + YAML frontmatter in the Obsidian
-vault. Open it there after running this to add tags, summary, and notes.
+vault. Open it there after running this to add tags and notes.
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def template_tags(text: str) -> list[str]:
 
 
 def ingest_image(source: Path, kind: str, slug: str, force: bool, dry_run: bool) -> str:
-    """Copy or convert an image into assets/<kind>/<slug>.jpg, stripping EXIF."""
+    """Convert an image to assets/<kind>/<slug>.jpg, stripping EXIF at full size."""
     if not source.is_file():
         raise FileNotFoundError(f"Image not found: {source}")
     if source.suffix.lower() not in IMAGE_SUFFIXES:
@@ -108,8 +108,7 @@ def ingest_image(source: Path, kind: str, slug: str, force: bool, dry_run: bool)
                 image = canvas
             else:
                 image = image.convert("RGB")
-            image.thumbnail((2400, 2400), Image.Resampling.LANCZOS)
-            image.save(destination, "JPEG", quality=91, optimize=True, progressive=True)
+            image.save(destination, "JPEG", quality=90, optimize=True, progressive=True)
         return relative
 
     magick = shutil.which("magick")
@@ -120,23 +119,18 @@ def ingest_image(source: Path, kind: str, slug: str, force: bool, dry_run: bool)
                 str(source),
                 "-auto-orient",
                 "-strip",
-                "-resize",
-                "2400x2400>",
                 "-quality",
-                "91",
+                "90",
                 str(destination),
             ],
             check=True,
         )
         return relative
 
-    shutil.copy2(source, destination)
-    print(
-        "WARN: Pillow and ImageMagick were not available, so the image was copied "
-        "without conversion. Strip its EXIF metadata before publishing.",
-        file=sys.stderr,
+    raise ValueError(
+        "Pillow or ImageMagick is required to strip EXIF from the image. "
+        "Install one and try again."
     )
-    return relative
 
 
 def main() -> int:
@@ -154,17 +148,15 @@ def main() -> int:
         action="append",
         help="Author, circle, or artist credit; repeat the flag for multiple authors",
     )
-    parser.add_argument("--cover", type=Path, help="Path to a cover photo; it is copied to catalogue/assets/covers/")
-    parser.add_argument("--photo", type=Path, help="Optional collection photograph; copied to catalogue/assets/photos/")
+    parser.add_argument("--cover", type=Path, help="Path to the original image; copied to catalogue/assets/covers/ with EXIF stripped")
     parser.add_argument("--tags", help="Comma-separated group/slug tags; overrides the template defaults")
-    parser.add_argument("--summary", help="One or two sentence catalogue summary")
     parser.add_argument("--catalog-id", help="Short human-facing record number, e.g. 006")
     parser.add_argument("--series", help="Series name")
     parser.add_argument("--series-index", type=int, help="Volume or position in the series")
-    parser.add_argument("--weight", type=int, default=100, help="Shelf order (lower comes first; default 100)")
     parser.add_argument("--date", default=dt.date.today().isoformat(), help="Filed date, YYYY-MM-DD (default: today)")
-    parser.add_argument("--all-ages", action="store_true", help="Set adult: false")
+    parser.add_argument("--all-ages", action="store_true", help="Remove content/r18 from the tags (all-ages record)")
     parser.add_argument("--sample", action="store_true", help="Mark as a demo record")
+    parser.add_argument("--hide", action="store_true", help="Hide from the main catalogue")
     parser.add_argument("--force", action="store_true", help="Overwrite an existing note/image")
     parser.add_argument("--dry-run", action="store_true", help="Show what would be created without writing")
     args = parser.parse_args()
@@ -215,7 +207,6 @@ def main() -> int:
     text = template_text
     text = set_field(text, "title", yaml_string(args.title))
     text = set_field(text, "date", yaml_string(args.date))
-    text = set_field(text, "weight", str(args.weight))
     text = set_tags(text, tags)
     authors: list[str] = []
     for raw in args.authors or []:
@@ -224,27 +215,21 @@ def main() -> int:
             authors.append(author)
     if authors:
         text = set_authors(text, authors)
-    if args.summary is not None:
-        text = set_field(text, "summary", yaml_string(args.summary))
     if args.catalog_id is not None:
         text = set_field(text, "catalog_id", yaml_string(args.catalog_id))
     if args.series is not None:
         text = set_field(text, "series", yaml_string(args.series))
     if args.series_index is not None:
         text = set_field(text, "series_index", str(args.series_index))
-    if args.all_ages:
-        text = set_field(text, "adult", "false")
     if args.sample:
         text = set_field(text, "sample", "true")
+    if args.hide:
+        text = set_field(text, "hidden", "true")
     try:
         if args.cover:
             cover_value = ingest_image(args.cover, "covers", slug, args.force, args.dry_run)
             text = set_field(text, "cover", yaml_string(cover_value))
             print(f"Cover  → catalogue/assets/{cover_value}")
-        if args.photo:
-            photo_value = ingest_image(args.photo, "photos", slug, args.force, args.dry_run)
-            text = set_field(text, "photo", yaml_string(photo_value))
-            print(f"Photo  → catalogue/assets/{photo_value}")
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
@@ -265,7 +250,7 @@ def main() -> int:
             + ", ".join(new_tags)
         )
         print("      Add them to the wordbook so they get a label, description, and proper group.")
-    print("Next   → open the note in Obsidian, write the curator’s note, then preview or push.")
+    print("Next   → open the note in Obsidian or the local editor, write the Admin Review text, then preview or push.")
     return 0
 
 

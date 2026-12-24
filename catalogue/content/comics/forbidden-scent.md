@@ -3,21 +3,14 @@ title: "The Forbidden Scent of Lust"
 authors:
   - "Sarasenia"
 cover: "covers/forbidden-scent.jpg"
-photo: "photos/forbidden-scent.jpg"
 catalog_id: "004"
-adult: true
 sample: true
-weight: 40
+hidden: false
 date: "2026-12-18"
 series: "SilverAsh × Doctor"
 series_index: 1
-release_date:
 pages:
 language:
-condition: "Unassessed"
-read_status: "unread"
-rating:
-summary: "Sarasenia companion cover featuring SilverAsh and the Doctor, marked R18."
 tags:
   - fandom/arknights
   - theme/fantasy
@@ -25,7 +18,6 @@ tags:
   - theme/romance
   - character/silverash
   - character/doctor
-  - pairing/silverash-x-doctor
   - trait/animal-ears
   - trait/tail
   - trait/white-hair
@@ -37,5 +29,6 @@ tags:
   - format/doujinshi
   - format/series
   - format/color-cover
+  - format/b5
 ---
-Companion volume to *Second Chance*, linked through the same series. Add edition and condition notes here.
+Companion volume to *Second Chance*, linked through the same series. Add edition notes here.

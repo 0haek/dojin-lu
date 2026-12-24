@@ -7,7 +7,6 @@
   {{- $description := site.Params.description -}}
   {{- with .Params.description }}{{ $description = . }}{{ end -}}
   {{- with .Params.lede }}{{ $description = . }}{{ end -}}
-  {{- if eq .Section "comics" }}{{ with .Params.summary }}{{ $description = . }}{{ end }}{{ end -}}
   {{- if eq .Kind "term" -}}
     {{- if eq .Data.Plural "authors" -}}
       {{- $description = printf "Works by %s in the %s catalogue." .Data.Term site.Title -}}

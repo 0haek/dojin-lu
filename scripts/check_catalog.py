@@ -2,7 +2,7 @@
 """Validate the Obsidian vault before Hugo builds it.
 
 No third-party packages are required. The checks are intentionally about the
-failure modes that are easy to miss in Markdown: a typo in a tag, a cover path
+failure modes that are easy to miss in Markdown: a typo in a tag, a cover image path
 that does not exist, or Hugo's reserved ``published`` field hiding a page.
 """
 
@@ -23,28 +23,21 @@ TAXONOMY = VAULT / "data" / "taxonomy.yaml"
 TAG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif"}
-BOOLEAN_FIELDS = {"adult", "sample"}
-NUMERIC_FIELDS = {"weight", "series_index", "pages", "rating"}
+BOOLEAN_FIELDS = {"sample", "hidden"}
+NUMERIC_FIELDS = {"series_index", "pages"}
 KNOWN_FIELDS = {
     "title",
     "authors",
     "creator",
     "cover",
-    "photo",
     "catalog_id",
-    "adult",
     "sample",
-    "weight",
+    "hidden",
     "date",
     "series",
     "series_index",
-    "release_date",
     "pages",
     "language",
-    "condition",
-    "read_status",
-    "rating",
-    "summary",
     "tags",
     "draft",
     "aliases",
@@ -194,7 +187,7 @@ def main() -> int:
         if "published" in fields:
             errors.append(
                 f"{rel}: remove 'published:' — Hugo reserves that field and hides the page; "
-                "use 'release_date:' for the comic's publication date"
+                "use 'date:' for the filed date"
             )
         if not fields.get("title"):
             errors.append(f"{rel}: title is required")
@@ -210,18 +203,6 @@ def main() -> int:
             value = fields.get(key, "")
             if value and not re.match(r"^\d+(?:\.\d+)?$", value):
                 warnings.append(f"{rel}: {key} is not a number: {value!r}")
-        for key in ("release_date",):
-            value = fields.get(key, "")
-            if value and not DATE_RE.match(value):
-                errors.append(f"{rel}: {key} must be a date like 2026-12-18")
-        rating = fields.get("rating", "")
-        if rating:
-            try:
-                if not 0 <= float(rating) <= 5:
-                    errors.append(f"{rel}: rating must be between 0 and 5")
-            except ValueError:
-                pass
-
         if fields.get("sample") == "true":
             sample_count += 1
 
@@ -239,16 +220,11 @@ def main() -> int:
             used_authors.add(author)
 
         if not fields.get("cover"):
-            warnings.append(f"{rel}: no cover set — the site will show a title placeholder")
+            warnings.append(f"{rel}: no image set — the site will show a title placeholder")
         else:
             _, issue = validate_asset(fields["cover"], ASSETS)
             if issue:
-                errors.append(f"{rel}: cover {issue}")
-        if fields.get("photo"):
-            _, issue = validate_asset(fields["photo"], ASSETS)
-            if issue:
-                errors.append(f"{rel}: photo {issue}")
-
+                errors.append(f"{rel}: cover image {issue}")
         if not tags:
             errors.append(f"{rel}: add at least one tag in the tags property")
         seen_here: set[str] = set()

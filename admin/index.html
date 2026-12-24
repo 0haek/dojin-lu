@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dojin Lu — Local Editor</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body class="view-index">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar__brand">
+      <img class="brand-image" src="/brand.png" width="34" height="34" alt="">
+      <div>
+        <div class="brand-name">Dojin Lu</div>
+        <div class="brand-sub">Local catalogue editor</div>
+      </div>
+    </div>
+    <div class="topbar__right">
+      <a class="topbar__link" href="http://localhost:1313/" target="_blank" rel="noopener">Preview site ↗</a>
+      <span class="local-badge">LOCAL ONLY · 127.0.0.1</span>
+    </div>
+  </header>
+
+  <div class="app">
+    <aside class="sidebar" aria-label="Records">
+      <div class="sidebar__head">
+        <div>
+          <p class="eyebrow">Collection</p>
+          <h1>Records</h1>
+        </div>
+        <button class="btn btn--primary btn--small" type="button" id="new-record">+ New</button>
+      </div>
+
+      <label class="search-field">
+        <span class="sr-only">Search records</span>
+        <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m20 20-4.3-4.3"></path></svg>
+        <input id="record-search" type="search" placeholder="Search title, author, ID…" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="sidebar__count" id="record-count" aria-live="polite"></p>
+
+      <nav class="records-nav" aria-label="Catalogue records">
+        <ul class="record-list" id="record-list"></ul>
+      </nav>
+      <p class="sidebar__empty" id="record-list-empty" hidden>No records match that search.</p>
+
+      <div class="sidebar__foot">
+        <button class="link-button" type="button" id="refresh-state">Reload from disk</button>
+        <button class="link-button" type="button" id="validate-vault">Run vault check</button>
+      </div>
+      <p class="sidebar__note">Edits are written directly to the Obsidian vault. Only accessible from this computer.</p>
+    </aside>
+
+    <main class="workspace" id="main-content">
+      <section class="collection-view" id="collection-view" aria-labelledby="collection-heading">
+        <div class="collection-head">
+          <div class="collection-head__copy">
+            <p class="eyebrow">Collection</p>
+            <h1 id="collection-heading">All records</h1>
+            <p class="collection-summary" id="table-summary" aria-live="polite">Loading records…</p>
+          </div>
+          <div class="collection-head__actions">
+            <label class="search-field collection-search">
+              <span class="sr-only">Search records</span>
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m20 20-4.3-4.3"></path></svg>
+              <input id="table-search" type="search" placeholder="Search title, author, ID…" autocomplete="off" spellcheck="false">
+            </label>
+            <button class="btn btn--primary" type="button" id="table-new-record">+ New record</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="records-table">
+            <caption class="sr-only">All catalogue records, in record order</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="col-preview">Preview</th>
+                <th scope="col" class="col-id">No.</th>
+                <th scope="col">Title</th>
+                <th scope="col">Authors</th>
+                <th scope="col">Tags</th>
+                <th scope="col" class="col-filed">Filed</th>
+                <th scope="col" class="col-action"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="collection-rows"></tbody>
+          </table>
+        </div>
+        <p class="collection-foot">Click any row to edit it. Changes save to the same vault as Obsidian.</p>
+      </section>
+
+      <div class="editor-nav" id="editor-nav" hidden>
+        <button class="back-link" type="button" id="back-to-records">← All records</button>
+      </div>
+
+      <form id="editor-form" novalidate autocomplete="off" hidden>
+        <div class="editor-bar">
+          <div class="editor-bar__title">
+            <p class="eyebrow" id="editor-kicker">New record</p>
+            <h1 id="editor-title">New record</h1>
+            <p class="editor-meta" id="editor-meta"></p>
+          </div>
+          <div class="editor-bar__actions">
+            <span class="save-status" id="save-status" data-state="clean" aria-live="polite">All changes saved</span>
+            <button class="btn btn--danger" type="button" id="delete-record" hidden>Delete</button>
+            <button class="btn btn--primary" type="submit" id="save-record">Save changes</button>
+          </div>
+        </div>
+
+        <div class="notice" id="form-message" role="alert" hidden></div>
+
+        <div class="editor-grid">
+          <div class="editor-side">
+            <section class="panel" aria-labelledby="image-heading">
+              <div class="panel__head">
+                <h2 id="image-heading">Image</h2>
+                <span class="image-filename" id="image-filename"></span>
+              </div>
+              <div class="image-drop" id="image-drop">
+                <div class="cover-preview" id="image-preview-wrap">
+                  <img id="image-preview" alt="" hidden>
+                  <div class="cover-preview__empty" id="image-empty">
+                    <span class="cover-preview__mark" aria-hidden="true">DL</span>
+                    <span>No image yet</span>
+                  </div>
+                </div>
+                <input id="image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden>
+              </div>
+              <div class="image-actions">
+                <button class="btn btn--small" type="button" id="image-choose">Choose image…</button>
+                <button class="btn btn--ghost btn--small" type="button" id="image-remove" hidden>Remove</button>
+              </div>
+              <p class="panel__hint">Use the original photograph. EXIF metadata is stripped on save and the full frame is kept — no crop. Drag an image onto the preview to replace it.</p>
+            </section>
+          </div>
+
+          <div class="editor-main">
+            <section class="panel" aria-labelledby="details-heading">
+              <div class="panel__head">
+                <h2 id="details-heading">Details</h2>
+              </div>
+              <div class="field-grid">
+                <div class="field field--full">
+                  <label for="field-title">Title</label>
+                  <input id="field-title" type="text" placeholder="The title as printed on the cover">
+                </div>
+                <div class="field field--full">
+                  <label for="field-authors">Authors</label>
+                  <textarea id="field-authors" rows="2" placeholder="One author or circle per line" spellcheck="false"></textarea>
+                  <p class="hint">One per line. Each name gets its own author page and links from every card.</p>
+                </div>
+                <div class="field">
+                  <label for="field-slug">URL slug</label>
+                  <input id="field-slug" type="text" placeholder="second-chance" spellcheck="false" autocapitalize="off">
+                  <p class="hint" id="slug-hint">Lowercase words joined with hyphens. It becomes the record URL.</p>
+                </div>
+                <div class="field">
+                  <label for="field-catalog-id">Catalog ID</label>
+                  <input id="field-catalog-id" type="text" placeholder="006">
+                </div>
+                <div class="field">
+                  <label for="field-date">Filed date</label>
+                  <input id="field-date" type="date">
+                </div>
+                <div class="field">
+                  <label for="field-series">Series</label>
+                  <input id="field-series" type="text" placeholder="Optional series name">
+                </div>
+                <div class="field">
+                  <label for="field-series-index">Series index</label>
+                  <input id="field-series-index" type="number" min="0" step="1" placeholder="—">
+                </div>
+                <div class="field">
+                  <label for="field-pages">Pages</label>
+                  <input id="field-pages" type="number" min="0" step="1" placeholder="Not recorded">
+                </div>
+                <div class="field">
+                  <label for="field-language">Language</label>
+                  <input id="field-language" type="text" placeholder="e.g. Japanese">
+                </div>
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="flags-heading">
+              <div class="panel__head">
+                <h2 id="flags-heading">Flags</h2>
+              </div>
+              <div class="field-grid">
+                <div class="field field--full checkbox-field">
+                  <label class="checkbox-label" for="field-sample">
+                    <input id="field-sample" type="checkbox">
+                    <span>Demo record</span>
+                  </label>
+                  <label class="checkbox-label" for="field-hidden">
+                    <input id="field-hidden" type="checkbox">
+                    <span>Hide from main catalogue</span>
+                  </label>
+                  <p class="hint">Platform settings only. Mark adult content with the <code>content/r18</code> tag; hidden entries stay editable here but do not appear in the main catalogue.</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="tags-heading">
+              <div class="panel__head">
+                <div>
+                  <h2 id="tags-heading">Tags</h2>
+                  <p class="hint" id="tag-match-note" aria-live="polite"></p>
+                </div>
+                <button class="btn btn--small" type="button" id="add-tag-open">+ New tag</button>
+              </div>
+
+              <div class="tag-add">
+                <div class="tag-add__field">
+                  <label for="tag-add-input">Add a tag</label>
+                  <input id="tag-add-input" type="text" list="tag-add-suggestions" placeholder="Existing label or group/slug…" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="tag-add-hint">
+                  <datalist id="tag-add-suggestions"></datalist>
+                </div>
+                <div class="tag-add__field tag-add__field--group">
+                  <label for="tag-add-group">New tag group</label>
+                  <select id="tag-add-group"></select>
+                </div>
+                <button class="btn btn--small tag-add__button" type="button" id="tag-add-button">Add</button>
+              </div>
+              <p class="hint tag-add__hint" id="tag-add-hint">Type an existing label or <code>group/slug</code> and press Enter. If nothing matches, Add creates it as a new tag in the selected group. Use <strong>+ New tag</strong> to write a custom description.</p>
+
+              <label class="sr-only" for="tag-search">Search tags</label>
+              <input class="tag-search" id="tag-search" type="search" placeholder="Filter tags by label, key, or description…" autocomplete="off" spellcheck="false">
+
+              <div class="selected-tags" id="selected-tags" aria-live="polite"></div>
+              <div class="tag-groups" id="tag-picker"></div>
+            </section>
+
+            <section class="panel" aria-labelledby="review-heading">
+              <div class="panel__head">
+                <div>
+                  <h2 id="review-heading">Admin Review</h2>
+                  <p class="hint">Markdown is allowed. This text appears below the record details on the site.</p>
+                </div>
+              </div>
+              <label class="sr-only" for="field-body">Admin Review text</label>
+              <textarea class="notes" id="field-body" rows="10" placeholder="What drew you to this copy, what you want to remember, or what still needs checking against the colophon."></textarea>
+            </section>
+          </div>
+        </div>
+
+        <div class="bottom-actions">
+          <button class="btn btn--primary" type="submit">Save changes</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <dialog class="dialog" id="tag-dialog" aria-labelledby="tag-dialog-title">
+    <form id="tag-form" novalidate>
+      <div class="dialog__head">
+        <div>
+          <p class="eyebrow">Taxonomy</p>
+          <h2 id="tag-dialog-title">Add a new tag</h2>
+        </div>
+        <button class="icon-button" type="button" id="tag-close" aria-label="Close tag dialog">×</button>
+      </div>
+      <p class="hint">New tags are added to <code>catalogue/data/taxonomy.yaml</code> and appear in the tag picker and on the site.</p>
+      <div class="field-grid dialog__fields">
+        <div class="field">
+          <label for="tag-group">Group</label>
+          <select id="tag-group"></select>
+        </div>
+        <div class="field">
+          <label for="tag-slug">Tag slug</label>
+          <div class="key-input">
+            <span id="tag-key-prefix">format/</span>
+            <input id="tag-slug" type="text" placeholder="a5" spellcheck="false" autocapitalize="off">
+          </div>
+        </div>
+        <div class="field field--full">
+          <label for="tag-label">Label</label>
+          <input id="tag-label" type="text" placeholder="A5">
+        </div>
+        <div class="field field--full">
+          <label for="tag-description">Description</label>
+          <textarea id="tag-description" rows="2" placeholder="One clear sentence about what belongs under this tag."></textarea>
+        </div>
+      </div>
+      <div class="dialog__message" id="tag-message" role="alert" hidden></div>
+      <div class="dialog__actions">
+        <button class="btn" type="button" id="tag-cancel">Cancel</button>
+        <button class="btn btn--primary" type="submit">Add tag</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript><p class="noscript">This local editor needs JavaScript. Enable it and reload the page.</p></noscript>
+</body>
+</html>

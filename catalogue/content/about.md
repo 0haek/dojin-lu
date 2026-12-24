@@ -9,9 +9,9 @@ description: "A personal collection of doujinshi and fan-made comics."
 
 ## What you will find
 
-The collection includes fan works based on existing series alongside original comics. Entries are organised by fandom, characters, pairings, themes, traits, content, and format.
+The collection includes fan works based on existing series alongside original comics. Entries are organised by fandom, characters, themes, traits, content, and format.
 
-Some titles are adults-only and are marked **18+**. Reader discretion is advised.
+Titles carrying the `content/r18` content note are marked **18+**. Reader discretion is advised.
 
 ## A note on rights
 

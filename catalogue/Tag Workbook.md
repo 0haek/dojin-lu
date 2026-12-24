@@ -8,7 +8,7 @@ This is the human-readable map of the vocabulary. The source of truth is [[data/
 ## Naming rules
 
 - `group/slug` — one slash, lowercase, hyphens instead of spaces.
-- Groups used by the prototype: `fandom`, `character`, `pairing`, `theme`, `trait`, `content`, `format`.
+- Groups used by the prototype: `fandom`, `character`, `theme`, `trait`, `content`, `format`.
 - If a tag describes the same idea at a different scope, make a new key rather than changing the old one. Keep `character/teacher` for a role and add `character/grace` once a name is known.
 - Add a description for every tag: it appears in the filter tooltip, the Tags page, and the tag’s own page.
 
@@ -30,13 +30,6 @@ This is the human-readable map of the vocabulary. The source of truth is [[data/
 | `character/mc` | MC |
 | `character/caleb` | Caleb |
 | `character/teacher` | Teacher |
-
-## Pairings
-
-| Tag key | Label |
-| --- | --- |
-| `pairing/silverash-x-doctor` | SilverAsh × The Doctor |
-| `pairing/zayne-x-mc-x-caleb` | Zayne × MC × Caleb |
 
 ## Themes
 
@@ -90,6 +83,7 @@ This is the human-readable map of the vocabulary. The source of truth is [[data/
 | `format/series` | Series |
 | `format/color-cover` | Colour cover |
 | `format/fanbook` | Fanbook |
+| `format/b5` | B5 |
 
 ## Tags worth adding as the catalogue grows
 

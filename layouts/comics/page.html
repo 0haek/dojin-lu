@@ -4,15 +4,25 @@
 {{ define "main" }}
 {{- $p := . -}}
 {{- $tags := .Params.tags | default slice -}}
+{{- $isAdult := in $tags "content/r18" -}}
 {{- $cover := false -}}
 {{- with .Params.cover }}{{ $cover = resources.Get . }}{{ end -}}
 {{- $coverLink := "" -}}
-{{- with $cover }}{{ $coverLink = (.Fit "1600x2304 webp q90").RelPermalink }}{{ end -}}
-{{- $generic := slice "content/r18" "format/doujinshi" "format/color-cover" "format/series" -}}
+{{- with $cover }}{{ $coverLink = (.Resize "1600x webp q90").RelPermalink }}{{ end -}}
+{{- $shelf := sort (where site.RegularPages "Section" "comics") "Params.catalog_id" "asc" -}}
+{{- $pageIndex := -1 -}}
+{{- range $i, $candidate := $shelf -}}
+  {{- if eq $candidate.Permalink $p.Permalink }}{{ $pageIndex = $i }}{{ end -}}
+{{- end -}}
+{{- $prevPage := false -}}
+{{- $nextPage := false -}}
+{{- if gt $pageIndex 0 }}{{ $prevPage = index $shelf (sub $pageIndex 1) }}{{ end -}}
+{{- if and (ge $pageIndex 0) (lt (add $pageIndex 1) (len $shelf)) }}{{ $nextPage = index $shelf (add $pageIndex 1) }}{{ end -}}
+{{- $generic := slice "content/r18" "format/doujinshi" "format/color-cover" "format/series" "format/b5" -}}
 {{- $specific := slice -}}
 {{- range $tag := $tags -}}{{ if not (in $generic $tag) }}{{ $specific = $specific | append $tag }}{{ end }}{{ end -}}
 {{- $ranked := slice -}}
-{{- range $other := where site.RegularPages "Section" "comics" -}}
+{{- range $other := $shelf -}}
   {{- if ne $other.Permalink $p.Permalink -}}
     {{- $common := intersect $specific ($other.Params.tags | default slice) -}}
     {{- if gt (len $common) 0 -}}
@@ -43,7 +53,7 @@
         <figure class="detail-cover">
           <div class="detail-cover__frame">
             {{- if $coverLink }}
-            <a class="detail-cover__link" href="{{ $coverLink }}" target="_blank" rel="noopener" aria-label="Open the full-size cover of {{ .Title }}">
+            <a class="detail-cover__link" href="{{ $coverLink }}" target="_blank" rel="noopener" aria-label="Open the full-size image of {{ .Title }}">
             {{- else }}
             <div class="detail-cover__link">
             {{- end }}
@@ -52,23 +62,10 @@
           </div>
           <figcaption class="detail-cover__caption">
             <span>{{ with .Params.catalog_id }}Record No. {{ . }}{{ else }}Catalogue record{{ end }}</span>
-            <span>{{ if .Params.adult }}Adult · 18+{{ else }}All ages{{ end }}</span>
+            <span>{{ if $isAdult }}Adult · 18+{{ else }}All ages{{ end }}</span>
           </figcaption>
         </figure>
 
-        {{- with .Params.photo }}
-          {{- $photoRes := resources.Get . -}}
-          {{- with $photoRes }}
-          {{- $photoSm := .Resize "1000x webp q78" }}
-          <details class="proof-details">
-            <summary><span>View collection photograph</span><span class="proof-details__plus" aria-hidden="true">+</span></summary>
-            <figure class="proof-figure">
-              <img src="{{ $photoSm.RelPermalink }}" width="{{ $photoSm.Width }}" height="{{ $photoSm.Height }}" loading="lazy" decoding="async" alt="Photograph of the {{ $p.Title }} cover on a cutting mat">
-              <figcaption>Photographed from the collection. Colour and sleeve reflections are in the original.</figcaption>
-            </figure>
-          </details>
-          {{- end }}
-        {{- end }}
       </div>
 
       <div class="comic-hero__info">
@@ -78,13 +75,6 @@
           {{ partial "author-links.html" (dict "authors" (.Params.authors | default slice) "fallback" "Uncredited on cover") }}
         </p>
         <h1 class="comic-title">{{ .Title }}</h1>
-        {{- with .Params.summary }}<p class="comic-summary">{{ . }}</p>{{ end }}
-
-        <div class="comic-pills" aria-label="Reading status">
-          <span class="status-pill status-pill--read">{{ .Params.read_status | default "unread" | humanize }}</span>
-          {{- with .Params.rating }}<span class="status-pill">★ {{ . }} / 5</span>{{ else }}<span class="status-pill status-pill--quiet">Not rated yet</span>{{ end }}
-          {{- if .Params.sample }}<span class="status-pill status-pill--demo">Demo record</span>{{ end }}
-        </div>
 
         <dl class="comic-facts">
           <div>
@@ -96,20 +86,12 @@
             <dd>{{ with .Params.series }}{{ . }}{{ with $p.Params.series_index }} <span class="fact-muted">#{{ . }}</span>{{ end }}{{ else }}<span class="fact-muted">Stand-alone</span>{{ end }}</dd>
           </div>
           <div>
-            <dt>Published</dt>
-            <dd>{{ with .Params.release_date }}{{ . }}{{ else }}<span class="fact-muted">Not recorded</span>{{ end }}</dd>
-          </div>
-          <div>
             <dt>Pages</dt>
             <dd>{{ with .Params.pages }}{{ . }}{{ else }}<span class="fact-muted">Not recorded</span>{{ end }}</dd>
           </div>
           <div>
             <dt>Language</dt>
             <dd>{{ with .Params.language }}{{ . }}{{ else }}<span class="fact-muted">Not recorded</span>{{ end }}</dd>
-          </div>
-          <div>
-            <dt>Condition</dt>
-            <dd>{{ .Params.condition | default "Unassessed" }}</dd>
           </div>
         </dl>
 
@@ -132,7 +114,7 @@
         <p class="eyebrow">Record</p>
         <dl>
           <div><dt>Filed</dt><dd>{{ .Date.Format "2 Jan 2006" }}</dd></div>
-          <div><dt>Age</dt><dd>{{ if .Params.adult }}18+{{ else }}All ages{{ end }}</dd></div>
+          <div><dt>Age</dt><dd>{{ if $isAdult }}18+{{ else }}All ages{{ end }}</dd></div>
           <div><dt>Permalink</dt><dd class="record-box__path">{{ .RelPermalink }}</dd></div>
         </dl>
       </aside>
@@ -151,13 +133,13 @@
     {{- end }}
 
     <nav class="entry-pager" aria-label="Adjacent records">
-      {{- with .PrevInSection }}
+      {{- with $prevPage }}
       <a class="entry-pager__link entry-pager__link--prev" href="{{ .RelPermalink }}">
         <span class="eyebrow">{{ partial "icon.html" "arrow-left" }} Previous</span>
         <span class="entry-pager__title">{{ .Title }}</span>
       </a>
       {{- else }}<span class="entry-pager__spacer" aria-hidden="true"></span>{{ end }}
-      {{- with .NextInSection }}
+      {{- with $nextPage }}
       <a class="entry-pager__link entry-pager__link--next" href="{{ .RelPermalink }}">
         <span class="eyebrow">Next {{ partial "icon.html" "arrow-right" }}</span>
         <span class="entry-pager__title">{{ .Title }}</span>

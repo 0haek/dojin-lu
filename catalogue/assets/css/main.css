@@ -25,7 +25,6 @@
 
   --c-fandom: #3553a4;
   --c-character: #2f6d4b;
-  --c-pairing: #a73d76;
   --c-theme: #875914;
   --c-trait: #196a6b;
   --c-content: #b73c25;
@@ -62,7 +61,6 @@
 
   --c-fandom: #9bb5ff;
   --c-character: #88d4a8;
-  --c-pairing: #f6a4d1;
   --c-theme: #e9c57b;
   --c-trait: #80d5d5;
   --c-content: #ffa68e;
@@ -364,7 +362,6 @@ main:focus {
 }
 .group-bar--fandom { background: var(--c-fandom); }
 .group-bar--character { background: var(--c-character); }
-.group-bar--pairing { background: var(--c-pairing); }
 .group-bar--theme { background: var(--c-theme); }
 .group-bar--trait { background: var(--c-trait); }
 .group-bar--content { background: var(--c-content); }
@@ -1183,7 +1180,7 @@ html:has(.age-target:target) body {
 .comic-card__cover {
   position: relative;
   display: block;
-  aspect-ratio: 1352 / 1944;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
   background: var(--paper-deep);
@@ -1191,7 +1188,7 @@ html:has(.age-target:target) body {
 .comic-card__img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .comic-card__index,
 .comic-card__adult {
@@ -1334,12 +1331,6 @@ a.tag-chip:hover .tag-chip__mark {
   --tag-bg: color-mix(in srgb, var(--c-character) 8%, transparent);
   --tag-border: color-mix(in srgb, var(--c-character) 36%, transparent);
 }
-.tag-chip--pairing,
-.active-chip--pairing {
-  --tag-color: var(--c-pairing);
-  --tag-bg: color-mix(in srgb, var(--c-pairing) 8%, transparent);
-  --tag-border: color-mix(in srgb, var(--c-pairing) 36%, transparent);
-}
 .tag-chip--theme,
 .active-chip--theme {
   --tag-color: var(--c-theme);
@@ -1378,7 +1369,7 @@ a.tag-chip:hover .tag-chip__mark {
   justify-content: center;
   gap: 7px;
   width: 100%;
-  aspect-ratio: 1352 / 1944;
+  aspect-ratio: 3 / 4;
   padding: 14px;
   border: 1px dashed var(--line-strong);
   background: var(--paper-deep);
@@ -1427,8 +1418,8 @@ a.tag-chip:hover .tag-chip__mark {
 }
 .comic-grid.is-list .comic-card__cover {
   flex: none;
-  width: 94px;
-  height: 135px;
+  width: 96px;
+  height: 128px;
   margin: 10px 0;
   aspect-ratio: auto;
   border: 1px solid var(--line);
@@ -1577,56 +1568,6 @@ a.tag-chip:hover .tag-chip__mark {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.proof-details {
-  margin-top: 14px;
-  border-top: 1px solid var(--line);
-}
-.proof-details summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 0;
-  font-size: 14.5px;
-  font-weight: 500;
-  line-height: 1.4;
-  list-style: none;
-}
-.proof-details summary::-webkit-details-marker {
-  display: none;
-}
-.proof-details__plus {
-  display: inline-grid;
-  width: 20px;
-  height: 20px;
-  place-items: center;
-  flex: none;
-  border: 1px solid var(--line-strong);
-  border-radius: 2px;
-  font-family: var(--mono);
-  font-size: 15.5px;
-  line-height: 1;
-  transition: transform 0.15s;
-}
-.proof-details[open] .proof-details__plus {
-  transform: rotate(45deg);
-}
-.proof-figure {
-  margin: 5px 0 0;
-  padding: 4px;
-  border: 1px solid var(--line);
-  background: var(--paper-bright);
-}
-.proof-figure img {
-  width: 100%;
-  height: auto;
-}
-.proof-figure figcaption {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.45;
-}
 .comic-hero__info {
   min-width: 0;
 }
@@ -1639,43 +1580,6 @@ a.tag-chip:hover .tag-chip__mark {
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
-}
-.comic-summary {
-  max-width: 70ch;
-  margin-bottom: 16px;
-  color: var(--ink-soft);
-  line-height: 1.6;
-}
-.comic-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 15px;
-}
-.status-pill {
-  display: inline-block;
-  padding: 3px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 2px;
-  color: var(--ink-soft);
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.4;
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
-}
-.status-pill--read {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper-bright);
-}
-.status-pill--quiet {
-  border-color: var(--line);
-  color: var(--muted);
-}
-.status-pill--demo {
-  border-color: var(--red);
-  color: var(--red-deep);
 }
 .comic-facts {
   display: grid;
@@ -2218,7 +2122,6 @@ a.tag-chip:hover .tag-chip__mark {
 }
 .term-head--fandom { --term-color: var(--c-fandom); }
 .term-head--character { --term-color: var(--c-character); }
-.term-head--pairing { --term-color: var(--c-pairing); }
 .term-head--theme { --term-color: var(--c-theme); }
 .term-head--trait { --term-color: var(--c-trait); }
 .term-head--content { --term-color: var(--c-content); }
@@ -2610,8 +2513,8 @@ a.tag-chip:hover .tag-chip__mark {
     font-size: 12px;
   }
   .comic-grid.is-list .comic-card__cover {
-    width: 74px;
-    height: 106px;
+    width: 72px;
+    height: 96px;
     margin: 8px 0;
   }
   .comic-grid.is-list .comic-card__body {
@@ -2629,9 +2532,6 @@ a.tag-chip:hover .tag-chip__mark {
   }
   .comic-title {
     font-size: 30px;
-  }
-  .comic-summary {
-    font-size: 15.5px;
   }
   .term-head h1 {
     font-size: 29px;
@@ -2733,7 +2633,6 @@ a.tag-chip:hover .tag-chip__mark {
   .catalog-toolbar,
   .active-bar,
   .entry-pager,
-  .proof-details,
   .related-section {
     display: none !important;
   }

@@ -58,7 +58,7 @@ After the first successful deploy, add the domain under **Settings → Pages →
 | Links point to `localhost:1313` | `SITE_URL` was not passed. Use the included workflow rather than running plain `hugo` for deployment. |
 | Build stops before finishing | The script exits non-zero on validation errors. Read the first `ERROR` lines, or run `python3 scripts/check_catalog.py` locally. |
 | Images missing | Confirm they live under `catalogue/assets/`, and that Git LFS is not hiding large files. |
-| Cover added in Obsidian but not shown | The `cover` property is relative to `catalogue/assets/` (`covers/file.jpg`, not `assets/covers/file.jpg`). Re-run `python3 scripts/check_catalog.py`. |
+| Image added in Obsidian or the local editor but not shown | The `cover` property is relative to `catalogue/assets/` (`covers/file.jpg`, not `assets/covers/file.jpg`). Re-run `python3 scripts/check_catalog.py`. |
 | Pages still show an old version | Actions deploys are near-instant but the browser/CDN can cache briefly. Try a hard refresh; confirm the latest workflow run succeeded. |
 
 ## Cloudflare Pages
@@ -106,10 +106,10 @@ Then upload **the contents of `public/`** to any static host (Netlify, Render, a
 
 - [ ] Home page loads at the public URL as the catalogue itself, with the filter rail and five sample cover cards.
 - [ ] A record page opens from a card title or cover.
-- [ ] Cover images and the fingerprinted CSS/JS load (check the Network panel for 404s).
+- [ ] Cover images and the fingerprinted CSS/JS load (check the Network panel for 404s). Each demo record shows the full-frame original photograph, with no “View collection photograph” panel.
 - [ ] On the catalogue, `fandom/arknights` returns two sample records; adding `theme/fantasy` keeps two; clicking `not` on `trait/blindfold` leaves one (`Second Chance`).
 - [ ] The filtered URL reloads with the same filters and counts.
-- [ ] `/tags/` lists 44 sample tags and the search box filters them.
+- [ ] `/tags/` lists 43 sample tags and the search box filters them; `B5` appears under **Format** on `/tags/` and the catalogue filter.
 - [ ] `/authors/` lists four authors; opening **Sarasenia** shows the two Sarasenia records, and author names on cards and record pages link there.
 - [ ] The header’s theme button switches every page between light and dark; the choice survives navigation, and the age gate stays readable in both.
 - [ ] On a narrow window, **Filters** opens the drawer and **Menu** opens the navigation panel.

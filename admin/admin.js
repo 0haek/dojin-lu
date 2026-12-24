@@ -1,0 +1,1316 @@
+(function () {
+  'use strict';
+
+  var $ = function (selector, root) { return (root || document).querySelector(selector); };
+  var $$ = function (selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); };
+
+  var form = $('#editor-form');
+  var recordList = $('#record-list');
+  var recordSearch = $('#record-search');
+  var collectionView = $('#collection-view');
+  var collectionRows = $('#collection-rows');
+  var collectionSummary = $('#table-summary');
+  var tableSearch = $('#table-search');
+  var tableNewRecord = $('#table-new-record');
+  var editorNav = $('#editor-nav');
+  var backToRecords = $('#back-to-records');
+  var tagPicker = $('#tag-picker');
+  var selectedTagsEl = $('#selected-tags');
+  var tagSearch = $('#tag-search');
+  var tagAddInput = $('#tag-add-input');
+  var tagAddGroup = $('#tag-add-group');
+  var tagAddButton = $('#tag-add-button');
+  var tagAddSuggestions = $('#tag-add-suggestions');
+  var fileInput = $('#image-input');
+  var imageDrop = $('#image-drop');
+  var toastEl = $('#toast');
+  var noticeEl = $('#form-message');
+  var tagDialog = $('#tag-dialog');
+  var tagForm = $('#tag-form');
+  var tagMessage = $('#tag-message');
+  var tagGroup = $('#tag-group');
+  var tagSlug = $('#tag-slug');
+  var tagLabel = $('#tag-label');
+  var tagDescription = $('#tag-description');
+  var toastTimer = null;
+  var quickAddBusy = false;
+  var TAG_GROUP_STORE = 'dojin-lu-admin:tag-group';
+
+  var state = {
+    records: [],
+    groups: [],
+    authors: [],
+    defaults: {},
+    view: 'index',
+    mode: 'new',
+    slug: null,
+    original: null,
+    dirty: false,
+    saving: false,
+    selectedTags: new Set(),
+    imageData: null,
+    imageName: '',
+    removeImage: false,
+    previewUrl: '',
+    slugTouched: false,
+    search: ''
+  };
+
+  // -------------------------------------------------------------------------
+  // API
+  // -------------------------------------------------------------------------
+
+  function api(path, options) {
+    options = options || {};
+    var headers = { Accept: 'application/json' };
+    var fetchOptions = { method: options.method || 'GET', headers: headers };
+    if (fetchOptions.method !== 'GET') headers['X-Dojin-Admin'] = '1';
+    if (options.json !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      fetchOptions.body = JSON.stringify(options.json);
+    }
+    if (options.raw !== undefined) headers['Content-Type'] = options.raw.type || 'application/octet-stream';
+    return fetch(path, fetchOptions).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok) {
+          var error = new Error(data.error || ('Request failed with ' + response.status));
+          error.status = response.status;
+          error.data = data;
+          throw error;
+        }
+        return data;
+      });
+    });
+  }
+
+  function formatError(error) {
+    var text = error && error.message ? error.message : 'Something went wrong.';
+    if (error && error.data && error.data.output) text += '\n\n' + error.data.output;
+    return text;
+  }
+
+  // -------------------------------------------------------------------------
+  // Small UI helpers
+  // -------------------------------------------------------------------------
+
+  function toast(message) {
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { toastEl.hidden = true; }, 3800);
+  }
+
+  function showNotice(message, kind) {
+    if (!noticeEl) return;
+    noticeEl.textContent = message;
+    noticeEl.className = 'notice' + (kind ? ' notice--' + kind : '');
+    noticeEl.hidden = false;
+  }
+
+  function clearNotice() {
+    if (!noticeEl) return;
+    noticeEl.hidden = true;
+    noticeEl.textContent = '';
+  }
+
+  function setDirty(dirty) {
+    state.dirty = Boolean(dirty);
+    updateSaveStatus();
+  }
+
+  function updateSaveStatus() {
+    var el = $('#save-status');
+    if (!el) return;
+    if (state.saving) {
+      el.textContent = 'Saving…';
+      el.dataset.state = 'saving';
+    } else if (state.dirty) {
+      el.textContent = 'Unsaved changes';
+      el.dataset.state = 'dirty';
+    } else {
+      el.textContent = state.mode === 'new' ? 'Not saved yet' : 'All changes saved';
+      el.dataset.state = 'clean';
+    }
+  }
+
+  function setBusy(busy) {
+    state.saving = busy;
+    $$('#editor-form button[type="submit"]').forEach(function (button) { button.disabled = busy; });
+    var deleteBtn = $('#delete-record');
+    if (deleteBtn) deleteBtn.disabled = busy;
+    updateSaveStatus();
+  }
+
+  function slugify(value) {
+    return String(value || '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function field(id) { return $('#' + id); }
+
+  // -------------------------------------------------------------------------
+  // State and record list
+  // -------------------------------------------------------------------------
+
+  function filterRecords() {
+    var query = state.search.trim().toLowerCase();
+    var tokens = query ? query.split(/\s+/) : [];
+    var records = state.records.filter(function (record) {
+      if (!tokens.length) return true;
+      var haystack = [record.title, (record.authors || []).join(' '), record.catalog_id, record.slug].join(' ').toLowerCase();
+      return tokens.every(function (token) { return haystack.indexOf(token) !== -1; });
+    });
+    return { query: query, records: records };
+  }
+
+  function setSearch(value) {
+    state.search = value;
+    if (recordSearch && recordSearch.value !== value) recordSearch.value = value;
+    if (tableSearch && tableSearch.value !== value) tableSearch.value = value;
+    renderRecordList();
+    renderCollectionTable();
+  }
+
+  function applyState(data) {
+    state.records = data.records || [];
+    state.groups = data.groups || [];
+    state.authors = data.authors || [];
+    state.defaults = data.defaults || {};
+    renderRecordList();
+    renderCollectionTable();
+  }
+
+  function renderRecordList() {
+    if (!recordList) return;
+    var filtered = filterRecords();
+    var query = filtered.query;
+    var records = filtered.records;
+
+    recordList.replaceChildren();
+    records.forEach(function (record) {
+      var item = document.createElement('li');
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'record-item';
+      button.dataset.slug = record.slug;
+      button.setAttribute('aria-current', state.mode === 'edit' && record.slug === state.slug ? 'true' : 'false');
+
+      if (record.cover_url) {
+        var thumb = document.createElement('img');
+        thumb.className = 'record-thumb';
+        thumb.src = record.cover_url;
+        thumb.alt = '';
+        thumb.loading = 'lazy';
+        button.appendChild(thumb);
+      } else {
+        var blank = document.createElement('span');
+        blank.className = 'record-thumb record-thumb--empty';
+        blank.setAttribute('aria-hidden', 'true');
+        blank.textContent = record.catalog_id ? 'No.' + record.catalog_id : 'No image';
+        button.appendChild(blank);
+      }
+
+      var copy = document.createElement('span');
+      var title = document.createElement('span');
+      title.className = 'record-item__title';
+      title.textContent = record.title || 'Untitled';
+      copy.appendChild(title);
+      var meta = document.createElement('span');
+      meta.className = 'record-item__meta';
+      meta.textContent = [record.catalog_id ? 'No. ' + record.catalog_id : '', (record.authors || []).join(', ')].filter(Boolean).join(' · ');
+      if (record.sample) {
+        var flag = document.createElement('span');
+        flag.className = 'record-item__flags';
+        flag.textContent = 'DEMO';
+        meta.appendChild(flag);
+      }
+      copy.appendChild(meta);
+      button.appendChild(copy);
+      item.appendChild(button);
+      recordList.appendChild(item);
+    });
+
+    var total = state.records.length;
+    var count = $('#record-count');
+    if (count) {
+      if (!total) count.textContent = 'No records yet';
+      else if (query) count.textContent = records.length + ' of ' + total + ' records';
+      else count.textContent = total + ' record' + (total === 1 ? '' : 's');
+    }
+    var empty = $('#record-list-empty');
+    if (empty) empty.hidden = !(query && total && records.length === 0);
+  }
+
+  function jumpToTop() {
+    var root = document.documentElement;
+    var previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }
+
+  function renderCollectionTable() {
+    if (!collectionRows) return;
+    var filtered = filterRecords();
+    var query = filtered.query;
+    var records = filtered.records;
+    collectionRows.replaceChildren();
+
+    if (!records.length) {
+      var emptyRow = document.createElement('tr');
+      var emptyCell = document.createElement('td');
+      emptyCell.colSpan = 7;
+      emptyCell.className = 'table-empty';
+      emptyCell.textContent = state.records.length
+        ? 'No records match that search.'
+        : 'No records yet. Use “+ New record” to add the first one.';
+      emptyRow.appendChild(emptyCell);
+      collectionRows.appendChild(emptyRow);
+    }
+
+    records.forEach(function (record) {
+      var row = document.createElement('tr');
+      row.className = 'records-row';
+      row.dataset.slug = record.slug;
+
+      var previewCell = document.createElement('td');
+      previewCell.className = 'cell-preview';
+      if (record.cover_url) {
+        var image = document.createElement('img');
+        image.className = 'table-thumb';
+        image.src = record.cover_url;
+        image.alt = '';
+        image.loading = 'lazy';
+        previewCell.appendChild(image);
+      } else {
+        var blank = document.createElement('span');
+        blank.className = 'table-thumb table-thumb--empty';
+        blank.textContent = 'No image';
+        previewCell.appendChild(blank);
+      }
+      row.appendChild(previewCell);
+
+      var idCell = document.createElement('td');
+      idCell.className = 'cell-id';
+      idCell.textContent = record.catalog_id || '—';
+      row.appendChild(idCell);
+
+      var titleCell = document.createElement('td');
+      titleCell.className = 'cell-title';
+      var titleButton = document.createElement('button');
+      titleButton.type = 'button';
+      titleButton.className = 'records-title';
+      titleButton.dataset.openSlug = record.slug;
+      titleButton.setAttribute('aria-label', 'Edit ' + (record.title || 'untitled record'));
+      titleButton.textContent = record.title || 'Untitled';
+      titleCell.appendChild(titleButton);
+      var sub = document.createElement('div');
+      sub.className = 'cell-title__sub';
+      if (record.series) {
+        var series = document.createElement('span');
+        series.textContent = record.series + (record.series_index !== null && record.series_index !== undefined ? ' #' + record.series_index : '');
+        sub.appendChild(series);
+      }
+      if (record.hidden) {
+        var hiddenFlag = document.createElement('span');
+        hiddenFlag.className = 'title-flag title-flag--hidden';
+        hiddenFlag.textContent = 'Hidden';
+        hiddenFlag.title = 'Hidden from the main catalogue';
+        sub.appendChild(hiddenFlag);
+      }
+      if (record.sample) {
+        var demoFlag = document.createElement('span');
+        demoFlag.className = 'title-flag title-flag--demo';
+        demoFlag.textContent = 'Demo';
+        sub.appendChild(demoFlag);
+      }
+      if (sub.childNodes.length) titleCell.appendChild(sub);
+      row.appendChild(titleCell);
+
+      var authorsCell = document.createElement('td');
+      authorsCell.className = 'cell-authors';
+      if (record.authors && record.authors.length) {
+        authorsCell.textContent = record.authors.join(', ');
+      } else {
+        var uncredited = document.createElement('span');
+        uncredited.className = 'cell-authors__empty';
+        uncredited.textContent = 'Uncredited';
+        authorsCell.appendChild(uncredited);
+      }
+      row.appendChild(authorsCell);
+
+      var tagsCell = document.createElement('td');
+      tagsCell.className = 'cell-tags';
+      var tagsWrap = document.createElement('div');
+      tagsWrap.className = 'table-tags';
+      var tags = record.tags || [];
+      tags.slice(0, 3).forEach(function (tagKey) {
+        var meta = tagMeta(tagKey);
+        var chip = document.createElement('span');
+        chip.className = 'table-tag';
+        chip.title = tagKey + (meta && meta.description ? ' — ' + meta.description : '');
+        chip.textContent = (meta && meta.label) || tagKey;
+        tagsWrap.appendChild(chip);
+      });
+      if (tags.length > 3) {
+        var more = document.createElement('span');
+        more.className = 'table-tag-more';
+        more.textContent = '+' + (tags.length - 3);
+        more.title = tags.slice(3).join(', ');
+        tagsWrap.appendChild(more);
+      }
+      if (!tags.length) {
+        var noTags = document.createElement('span');
+        noTags.className = 'table-tag-more';
+        noTags.textContent = 'No tags';
+        tagsWrap.appendChild(noTags);
+      }
+      tagsCell.appendChild(tagsWrap);
+      row.appendChild(tagsCell);
+
+      var filedCell = document.createElement('td');
+      filedCell.className = 'cell-filed';
+      filedCell.textContent = record.date || '—';
+      row.appendChild(filedCell);
+
+      var actionCell = document.createElement('td');
+      actionCell.className = 'cell-action';
+      var editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'btn btn--small';
+      editButton.dataset.openSlug = record.slug;
+      editButton.setAttribute('aria-label', 'Edit ' + (record.title || 'untitled record'));
+      editButton.textContent = 'Edit';
+      actionCell.appendChild(editButton);
+      row.appendChild(actionCell);
+
+      collectionRows.appendChild(row);
+    });
+
+    var total = state.records.length;
+    var tagTotal = state.groups.reduce(function (sum, group) { return sum + (group.tags || []).length; }, 0);
+    if (collectionSummary) {
+      if (!total) collectionSummary.textContent = 'No records yet';
+      else if (query) collectionSummary.textContent = records.length + ' of ' + total + ' records';
+      else collectionSummary.textContent = total + ' record' + (total === 1 ? '' : 's') + ' · ' + tagTotal + ' tags · record order';
+    }
+  }
+
+  function showEditorView() {
+    state.view = 'editor';
+    document.body.classList.remove('view-index');
+    document.body.classList.add('view-editor');
+    if (collectionView) collectionView.hidden = true;
+    if (form) form.hidden = false;
+    if (editorNav) editorNav.hidden = false;
+    jumpToTop();
+  }
+
+  function showIndexView(force) {
+    if (!force && state.dirty && !window.confirm('You have unsaved changes. Discard them and return to all records?')) return false;
+    state.view = 'index';
+    state.mode = 'index';
+    state.slug = null;
+    state.original = null;
+    state.dirty = false;
+    clearNotice();
+    document.body.classList.remove('view-editor');
+    document.body.classList.add('view-index');
+    if (collectionView) collectionView.hidden = false;
+    if (form) form.hidden = true;
+    if (editorNav) editorNav.hidden = true;
+    renderRecordList();
+    renderCollectionTable();
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (error) {}
+    jumpToTop();
+    return true;
+  }
+
+  function handleHashChange() {
+    var wanted = null;
+    try { wanted = decodeURIComponent(window.location.hash.replace(/^#/, '')); } catch (error) {}
+    if (wanted) {
+      var record = state.records.find(function (item) { return item.slug === wanted; });
+      if (record && (state.view !== 'editor' || state.slug !== record.slug)) {
+        selectRecord(record.slug, state.view === 'index');
+      }
+      return;
+    }
+    if (state.view === 'editor') showIndexView();
+  }
+
+  // -------------------------------------------------------------------------
+  // Form population
+  // -------------------------------------------------------------------------
+
+  function updateHeader() {
+    var isNew = state.mode === 'new';
+    var record = state.original;
+    $('#editor-kicker').textContent = isNew ? 'New record' : 'Editing record';
+    var title = $('#editor-title');
+    if (isNew) {
+      title.textContent = $('#field-title').value.trim() || 'New record';
+      $('#editor-meta').textContent = 'Fill in the details, then choose an image.';
+    } else {
+      title.textContent = (record && record.title) || 'Untitled';
+      var bits = [];
+      if (record && record.catalog_id) bits.push('No. ' + record.catalog_id);
+      if (state.slug) bits.push('/comics/' + state.slug + '/');
+      $('#editor-meta').textContent = bits.join(' · ');
+    }
+    var deleteBtn = $('#delete-record');
+    if (deleteBtn) deleteBtn.hidden = isNew;
+    $$('#editor-form button[type="submit"]').forEach(function (button) {
+      button.textContent = isNew ? 'Create record' : 'Save changes';
+    });
+    updateSaveStatus();
+  }
+
+  function updateImageUi() {
+    var img = $('#image-preview');
+    var empty = $('#image-empty');
+    var hasImage = Boolean(state.previewUrl) && !state.removeImage;
+    if (hasImage) {
+      img.src = state.previewUrl;
+      img.hidden = false;
+      empty.hidden = true;
+    } else {
+      img.removeAttribute('src');
+      img.hidden = true;
+      empty.hidden = false;
+    }
+    var remove = $('#image-remove');
+    if (remove) remove.hidden = !hasImage;
+    var filename = $('#image-filename');
+    if (filename) {
+      if (state.imageData) filename.textContent = state.imageName || 'new image';
+      else if (state.mode === 'edit' && state.original && state.original.cover && !state.removeImage) filename.textContent = state.original.cover;
+      else filename.textContent = '';
+    }
+    var choose = $('#image-choose');
+    if (choose) choose.textContent = hasImage ? 'Replace image…' : 'Choose image…';
+  }
+
+  function setFieldsFromRecord(record) {
+    field('field-title').value = record.title || '';
+    field('field-slug').value = record.slug || '';
+    field('field-authors').value = (record.authors || []).join('\n');
+    field('field-catalog-id').value = record.catalog_id || '';
+    field('field-date').value = record.date || '';
+    field('field-series').value = record.series || '';
+    field('field-series-index').value = record.series_index === null || record.series_index === undefined ? '' : record.series_index;
+    field('field-pages').value = record.pages === null || record.pages === undefined ? '' : record.pages;
+    field('field-language').value = record.language || '';
+    field('field-hidden').checked = Boolean(record.hidden);
+    field('field-sample').checked = Boolean(record.sample);
+    field('field-body').value = record.body || '';
+  }
+
+  function prepareNewRecord() {
+    var defaults = state.defaults || {};
+    setFieldsFromRecord({
+      title: '',
+      slug: '',
+      authors: [],
+      catalog_id: defaults.catalog_id || '',
+      date: defaults.date || '',
+      series: '',
+      series_index: null,
+      pages: null,
+      language: '',
+      hidden: Boolean(defaults.hidden),
+      sample: Boolean(defaults.sample),
+      body: ''
+    });
+    state.selectedTags = new Set(defaults.tags || []);
+    state.imageData = null;
+    state.imageName = '';
+    state.removeImage = false;
+    state.previewUrl = '';
+    state.slugTouched = false;
+    field('field-slug').readOnly = false;
+    $('#slug-hint').textContent = 'Lowercase words joined with hyphens. It becomes the record URL.';
+    updateImageUi();
+    renderTagPicker();
+    renderSelectedTags();
+  }
+
+  function prepareExistingRecord(record) {
+    setFieldsFromRecord(record);
+    state.selectedTags = new Set(record.tags || []);
+    state.imageData = null;
+    state.imageName = '';
+    state.removeImage = false;
+    state.previewUrl = record.cover_url || '';
+    state.slugTouched = true;
+    field('field-slug').readOnly = true;
+    $('#slug-hint').textContent = 'The URL slug is fixed after creation. Create a new record to choose another.';
+    updateImageUi();
+    renderTagPicker();
+    renderSelectedTags();
+  }
+
+  // -------------------------------------------------------------------------
+  // Navigating records
+  // -------------------------------------------------------------------------
+
+  function selectRecord(slug, force) {
+    if (!force && state.dirty && !window.confirm('You have unsaved changes. Discard them and open another record?')) return;
+    var record = state.records.find(function (item) { return item.slug === slug; });
+    if (!record) return;
+    showEditorView();
+    state.mode = 'edit';
+    state.slug = slug;
+    state.original = record;
+    prepareExistingRecord(record);
+    state.dirty = false;
+    clearNotice();
+    updateHeader();
+    renderRecordList();
+    try { history.replaceState(null, '', '#' + encodeURIComponent(slug)); } catch (error) {}
+  }
+
+  function startNew(force) {
+    if (!force && state.dirty && !window.confirm('You have unsaved changes. Discard them and start a new record?')) return;
+    showEditorView();
+    state.mode = 'new';
+    state.slug = null;
+    state.original = null;
+    prepareNewRecord();
+    state.dirty = false;
+    clearNotice();
+    updateHeader();
+    renderRecordList();
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (error) {}
+    window.setTimeout(function () { field('field-title').focus(); }, 30);
+  }
+
+  // -------------------------------------------------------------------------
+  // Tag editor
+  // -------------------------------------------------------------------------
+
+  function allTagsInOrder() {
+    var ordered = [];
+    var seen = new Set();
+    state.groups.forEach(function (group) {
+      (group.tags || []).forEach(function (tag) {
+        if (state.selectedTags.has(tag.key) && !seen.has(tag.key)) {
+          ordered.push(tag.key);
+          seen.add(tag.key);
+        }
+      });
+    });
+    state.selectedTags.forEach(function (key) { if (!seen.has(key)) ordered.push(key); });
+    return ordered;
+  }
+
+  function tagMeta(key) {
+    for (var i = 0; i < state.groups.length; i += 1) {
+      var group = state.groups[i];
+      for (var j = 0; j < (group.tags || []).length; j += 1) {
+        if (group.tags[j].key === key) return group.tags[j];
+      }
+    }
+    return null;
+  }
+
+  function allTaxonomyTags() {
+    var tags = [];
+    state.groups.forEach(function (group) {
+      (group.tags || []).forEach(function (tag) { tags.push(tag); });
+    });
+    return tags;
+  }
+
+  function normaliseTagQuery(value) {
+    return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function tagLabelFromInput(value) {
+    var text = String(value || '').trim().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ');
+    if (!text) return '';
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  function defaultTagDescription(label) {
+    var text = String(label || '').trim();
+    return /[.!?]$/.test(text) ? text : text + '.';
+  }
+
+  function findTagByKey(key) {
+    var wanted = String(key || '').toLowerCase();
+    return allTaxonomyTags().find(function (tag) { return tag.key.toLowerCase() === wanted; }) || null;
+  }
+
+  function findQuickAddMatch(raw) {
+    var query = normaliseTagQuery(raw);
+    if (!query) return null;
+    var tags = allTaxonomyTags();
+    var byKey = tags.find(function (tag) { return tag.key.toLowerCase() === query; });
+    if (byKey) return byKey;
+    var byLabel = tags.find(function (tag) { return normaliseTagQuery(tag.label) === query; });
+    if (byLabel) return byLabel;
+    var groupKey = tagAddGroup ? tagAddGroup.value : '';
+    var slugPart = query;
+    if (query.indexOf('/') !== -1) {
+      groupKey = query.split('/')[0];
+      slugPart = query.split('/').slice(1).join('/');
+    }
+    var slug = slugify(slugPart);
+    if (groupKey && slug) {
+      var byGroupSlug = findTagByKey(groupKey + '/' + slug);
+      if (byGroupSlug) return byGroupSlug;
+    }
+    if (query.indexOf('/') === -1 && slug) {
+      var bySlug = tags.filter(function (tag) { return tag.key.split('/')[1] === slug; });
+      if (bySlug.length === 1) return bySlug[0];
+    }
+    return null;
+  }
+
+  function addTagToState(tag, groupKey) {
+    var key = groupKey || tag.group || '';
+    var group = state.groups.find(function (item) { return item.key === key; });
+    if (!group) {
+      group = { key: key, label: key, blurb: '', tags: [] };
+      state.groups.push(group);
+    }
+    group.tags = group.tags || [];
+    if (!group.tags.some(function (item) { return item.key === tag.key; })) {
+      group.tags.push({
+        key: tag.key,
+        label: tag.label,
+        description: tag.description || '',
+        count: 0
+      });
+    }
+    return group;
+  }
+
+  function renderTagSuggestions() {
+    if (!tagAddSuggestions) return;
+    tagAddSuggestions.replaceChildren();
+    allTaxonomyTags().forEach(function (tag) {
+      var option = document.createElement('option');
+      option.value = tag.label || tag.key;
+      option.label = tag.key;
+      tagAddSuggestions.appendChild(option);
+    });
+  }
+
+  function populateTagAddGroups() {
+    if (!tagAddGroup) return;
+    var groups = state.groups.filter(function (group) { return group.key !== 'other'; });
+    var wanted = tagAddGroup.value;
+    if (!wanted) {
+      try { wanted = window.localStorage.getItem(TAG_GROUP_STORE) || ''; } catch (error) {}
+    }
+    tagAddGroup.replaceChildren();
+    groups.forEach(function (group) {
+      var option = document.createElement('option');
+      option.value = group.key;
+      option.textContent = group.label || group.key;
+      tagAddGroup.appendChild(option);
+    });
+    if (!groups.some(function (group) { return group.key === wanted; })) {
+      wanted = groups.some(function (group) { return group.key === 'theme'; })
+        ? 'theme'
+        : (groups[0] ? groups[0].key : '');
+    }
+    if (wanted) tagAddGroup.value = wanted;
+  }
+
+  function renderSelectedTags() {
+    if (!selectedTagsEl) return;
+    var keys = allTagsInOrder();
+    selectedTagsEl.replaceChildren();
+    if (!keys.length) {
+      var empty = document.createElement('span');
+      empty.className = 'selected-tags__empty';
+      empty.textContent = 'No tags selected yet.';
+      selectedTagsEl.appendChild(empty);
+      return;
+    }
+    keys.forEach(function (key) {
+      var meta = tagMeta(key);
+      var label = meta ? meta.label : key;
+      var chip = document.createElement('span');
+      chip.className = 'tag-chip';
+      var text = document.createElement('span');
+      text.className = 'tag-chip__label';
+      text.textContent = label;
+      chip.appendChild(text);
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'tag-chip__remove';
+      remove.dataset.removeTag = key;
+      remove.setAttribute('aria-label', 'Remove tag ' + label);
+      remove.textContent = '×';
+      chip.appendChild(remove);
+      selectedTagsEl.appendChild(chip);
+    });
+  }
+
+  function filterTagPicker() {
+    var query = (tagSearch.value || '').trim().toLowerCase();
+    var tokens = query ? query.split(/\s+/) : [];
+    var visible = 0;
+    var total = 0;
+    $$('.tag-group', tagPicker).forEach(function (groupEl) {
+      var groupVisible = 0;
+      $$('.tag-option', groupEl).forEach(function (option) {
+        total += 1;
+        var haystack = (option.dataset.search || '').toLowerCase();
+        var show = !tokens.length || tokens.every(function (token) { return haystack.indexOf(token) !== -1; });
+        option.hidden = !show;
+        if (show) {
+          groupVisible += 1;
+          visible += 1;
+        }
+      });
+      groupEl.hidden = groupVisible === 0;
+    });
+    var note = $('#tag-match-note');
+    if (note) {
+      if (!tokens.length) note.textContent = total + ' tags across ' + state.groups.length + ' groups';
+      else note.textContent = visible + ' of ' + total + ' tags match';
+    }
+  }
+
+  function renderTagPicker() {
+    if (!tagPicker) return;
+    tagPicker.replaceChildren();
+    state.groups.forEach(function (group) {
+      var section = document.createElement('section');
+      section.className = 'tag-group';
+      section.dataset.group = group.key;
+
+      var head = document.createElement('div');
+      head.className = 'tag-group__head';
+      var h3 = document.createElement('h3');
+      h3.textContent = group.label || group.key;
+      head.appendChild(h3);
+      var count = document.createElement('span');
+      count.className = 'tag-group__count';
+      count.textContent = (group.tags || []).length + ' tags';
+      head.appendChild(count);
+      if (group.blurb) {
+        var blurb = document.createElement('p');
+        blurb.className = 'tag-group__blurb';
+        blurb.textContent = group.blurb;
+        head.appendChild(blurb);
+      }
+      section.appendChild(head);
+
+      var options = document.createElement('div');
+      options.className = 'tag-options';
+      (group.tags || []).forEach(function (tag) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tag-option';
+        button.dataset.tag = tag.key;
+        button.dataset.search = [tag.label, tag.key, tag.description].join(' ').toLowerCase();
+        button.title = tag.description || tag.key;
+        button.setAttribute('aria-pressed', state.selectedTags.has(tag.key) ? 'true' : 'false');
+        var label = document.createElement('span');
+        label.className = 'tag-option__label';
+        label.textContent = tag.label || tag.key;
+        button.appendChild(label);
+        var key = document.createElement('span');
+        key.className = 'tag-option__key';
+        key.textContent = tag.key;
+        button.appendChild(key);
+        options.appendChild(button);
+      });
+      section.appendChild(options);
+      tagPicker.appendChild(section);
+    });
+    renderTagSuggestions();
+    populateTagAddGroups();
+    filterTagPicker();
+  }
+
+  function toggleTag(key, pressed) {
+    if (pressed) state.selectedTags.add(key);
+    else state.selectedTags.delete(key);
+    var option = $$('.tag-option', tagPicker).find(function (item) { return item.dataset.tag === key; });
+    if (option) option.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    renderSelectedTags();
+    setDirty(true);
+  }
+
+  function selectExistingTag(tag) {
+    var wasSelected = state.selectedTags.has(tag.key);
+    state.selectedTags.add(tag.key);
+    var option = $$('.tag-option', tagPicker).find(function (item) { return item.dataset.tag === tag.key; });
+    if (option) option.setAttribute('aria-pressed', 'true');
+    renderSelectedTags();
+    if (!wasSelected) setDirty(true);
+    toast(wasSelected ? 'Already selected: ' + (tag.label || tag.key) + '.' : 'Added existing tag ' + (tag.label || tag.key) + '.');
+  }
+
+  function submitQuickTag() {
+    if (quickAddBusy || !tagAddInput) return;
+    var raw = tagAddInput.value.trim();
+    if (!raw) {
+      tagAddInput.focus();
+      return;
+    }
+    clearNotice();
+    var existing = findQuickAddMatch(raw);
+    if (existing) {
+      selectExistingTag(existing);
+      tagAddInput.value = '';
+      tagAddInput.focus();
+      return;
+    }
+
+    var groupKey;
+    var slugSource;
+    var label;
+    if (raw.indexOf('/') !== -1) {
+      groupKey = raw.split('/')[0].trim();
+      slugSource = raw.split('/').slice(1).join('/').trim();
+      label = tagLabelFromInput(slugSource);
+    } else {
+      groupKey = tagAddGroup ? tagAddGroup.value : '';
+      slugSource = raw;
+      label = tagLabelFromInput(raw);
+    }
+    var groups = state.groups.filter(function (group) { return group.key !== 'other'; });
+    if (!groupKey || !groups.some(function (group) { return group.key === groupKey; })) {
+      showNotice('Choose a group for the new tag, or type group/slug using an existing group.');
+      if (tagAddGroup) tagAddGroup.focus();
+      return;
+    }
+    var slug = slugify(slugSource);
+    if (!slug) {
+      showNotice('That tag name has no letters or numbers to build a slug from.');
+      tagAddInput.focus();
+      return;
+    }
+    if (tagAddGroup) tagAddGroup.value = groupKey;
+    try { window.localStorage.setItem(TAG_GROUP_STORE, groupKey); } catch (error) {}
+
+    var key = groupKey + '/' + slug;
+    var existingByKey = findTagByKey(key);
+    if (existingByKey) {
+      selectExistingTag(existingByKey);
+      tagAddInput.value = '';
+      tagAddInput.focus();
+      return;
+    }
+
+    var description = defaultTagDescription(label);
+    quickAddBusy = true;
+    if (tagAddButton) tagAddButton.disabled = true;
+    if (tagAddInput) tagAddInput.disabled = true;
+    if (tagAddGroup) tagAddGroup.disabled = true;
+    api('/api/tags', { method: 'POST', json: { key: key, label: label, description: description } })
+      .then(function (result) {
+        var targetGroup = addTagToState(result, groupKey);
+        state.selectedTags.add(result.key);
+        tagAddInput.value = '';
+        renderTagPicker();
+        renderSelectedTags();
+        setDirty(true);
+        toast('Created new tag ' + result.label + ' in ' + (targetGroup.label || groupKey) + '.');
+      })
+      .catch(function (error) {
+        showNotice(formatError(error));
+      })
+      .finally(function () {
+        quickAddBusy = false;
+        if (tagAddButton) tagAddButton.disabled = false;
+        if (tagAddInput) {
+          tagAddInput.disabled = false;
+          tagAddInput.focus();
+        }
+        if (tagAddGroup) tagAddGroup.disabled = false;
+      });
+  }
+
+  function populateTagGroups() {
+    tagGroup.replaceChildren();
+    state.groups.filter(function (group) { return group.key !== 'other'; }).forEach(function (group) {
+      var option = document.createElement('option');
+      option.value = group.key;
+      option.textContent = group.label || group.key;
+      tagGroup.appendChild(option);
+    });
+    updateTagPrefix();
+  }
+
+  function updateTagPrefix() {
+    var prefix = $('#tag-key-prefix');
+    if (prefix && tagGroup.value) prefix.textContent = tagGroup.value + '/';
+  }
+
+  function openTagDialog() {
+    if (!tagDialog) return;
+    populateTagGroups();
+    if (tagAddGroup && tagAddGroup.value) tagGroup.value = tagAddGroup.value;
+    updateTagPrefix();
+    tagSlug.value = '';
+    tagLabel.value = '';
+    tagDescription.value = '';
+    tagMessage.hidden = true;
+    tagMessage.textContent = '';
+    if (typeof tagDialog.showModal === 'function') tagDialog.showModal();
+    else tagDialog.setAttribute('open', '');
+    window.setTimeout(function () { tagSlug.focus(); }, 30);
+  }
+
+  function closeTagDialog() {
+    if (!tagDialog) return;
+    if (typeof tagDialog.close === 'function') tagDialog.close();
+    else tagDialog.removeAttribute('open');
+  }
+
+  // -------------------------------------------------------------------------
+  // Image handling
+  // -------------------------------------------------------------------------
+
+  function handleImageFile(file) {
+    if (!file) return;
+    if (!file.type || file.type.indexOf('image/') !== 0) {
+      showNotice('Please choose an image file (JPEG, PNG, WebP, GIF, or AVIF).');
+      return;
+    }
+    if (file.size > 40 * 1024 * 1024) {
+      showNotice('That image is over 40 MB. Please use a smaller original.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      state.imageData = reader.result;
+      state.imageName = file.name || 'upload.jpg';
+      state.removeImage = false;
+      state.previewUrl = state.imageData;
+      updateImageUi();
+      clearNotice();
+      setDirty(true);
+    };
+    reader.onerror = function () { showNotice('Could not read that image file.'); };
+    reader.readAsDataURL(file);
+  }
+
+  // -------------------------------------------------------------------------
+  // Form values and save
+  // -------------------------------------------------------------------------
+
+  function inputValue(id) { return field(id).value.trim(); }
+
+  function integerValue(id) {
+    var value = inputValue(id);
+    if (value === '') return null;
+    var number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+
+  function collectRecord() {
+    var authors = field('field-authors').value.split('\n').map(function (item) { return item.trim(); }).filter(Boolean);
+    return {
+      title: field('field-title').value.trim(),
+      slug: field('field-slug').value.trim(),
+      authors: authors.filter(function (item, index, all) { return all.indexOf(item) === index; }),
+      catalog_id: field('field-catalog-id').value.trim(),
+      date: field('field-date').value,
+      series: field('field-series').value.trim(),
+      series_index: integerValue('field-series-index'),
+      pages: integerValue('field-pages'),
+      language: field('field-language').value.trim(),
+      hidden: field('field-hidden').checked,
+      sample: field('field-sample').checked,
+      tags: allTagsInOrder(),
+      body: field('field-body').value.replace(/\r\n/g, '\n'),
+      image: state.imageData ? { name: state.imageName || 'upload.jpg', data: state.imageData } : null,
+      remove_image: Boolean(state.removeImage && !state.imageData)
+    };
+  }
+
+  function validateRecord(record) {
+    var errors = [];
+    if (!record.title) errors.push('Title is required.');
+    var slug = record.slug || slugify(record.title);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errors.push('URL slug must use lowercase letters, numbers, and single hyphens.');
+    if (!record.date) errors.push('Filed date is required.');
+    if (!record.tags.length) errors.push('Choose at least one tag.');
+    if (record.pages !== null && record.pages < 0) errors.push('Pages cannot be negative.');
+    if (record.series_index !== null && record.series_index < 0) errors.push('Series index cannot be negative.');
+    return errors;
+  }
+
+  function handleSave(event) {
+    if (event) event.preventDefault();
+    if (state.saving) return;
+    clearNotice();
+    var payload = collectRecord();
+    if (state.mode === 'new' && !payload.slug) payload.slug = slugify(payload.title);
+    var errors = validateRecord(payload);
+    if (errors.length) {
+      showNotice(errors.join('\n'));
+      return;
+    }
+    var wasNew = state.mode === 'new';
+    setBusy(true);
+    var path = wasNew ? '/api/records' : '/api/records/' + encodeURIComponent(state.slug);
+    var method = wasNew ? 'POST' : 'PUT';
+    api(path, { method: method, json: payload })
+      .then(function (result) {
+        return api('/api/state').then(function (data) {
+          applyState(data);
+          selectRecord(result.slug, true);
+          toast(wasNew ? 'Record created.' : 'Changes saved.');
+          if (result.output && result.output.indexOf('WARN') !== -1) {
+            showNotice(result.output, 'ok');
+          }
+        });
+      })
+      .catch(function (error) {
+        showNotice(formatError(error));
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  }
+
+  function handleDelete() {
+    if (state.mode !== 'edit' || !state.slug) return;
+    var record = state.records.find(function (item) { return item.slug === state.slug; });
+    var name = record ? record.title : state.slug;
+    if (!window.confirm('Delete “' + name + '” and its image? This cannot be undone.')) return;
+    clearNotice();
+    setBusy(true);
+    api('/api/records/' + encodeURIComponent(state.slug), { method: 'DELETE' })
+      .then(function () {
+        return api('/api/state').then(function (data) {
+          applyState(data);
+          showIndexView(true);
+          toast('Deleted “' + name + '”.');
+        });
+      })
+      .catch(function (error) { showNotice(formatError(error)); })
+      .finally(function () { setBusy(false); });
+  }
+
+  function handleReload() {
+    if (state.dirty && !window.confirm('Discard unsaved changes and reload the records from disk?')) return;
+    var wasSlug = state.mode === 'edit' ? state.slug : null;
+    var wasIndex = state.view === 'index';
+    api('/api/state').then(function (data) {
+      applyState(data);
+      if (wasIndex) showIndexView(true);
+      else if (wasSlug && state.records.some(function (item) { return item.slug === wasSlug; })) selectRecord(wasSlug, true);
+      else if (state.records.length) selectRecord(state.records[0].slug, true);
+      else startNew(true);
+      toast('Reloaded from disk.');
+    }).catch(function (error) { showNotice(formatError(error)); });
+  }
+
+  function handleValidate() {
+    clearNotice();
+    api('/api/check', { method: 'POST', json: {} })
+      .then(function (result) { showNotice(result.output || 'Vault check passed.', 'ok'); })
+      .catch(function (error) { showNotice(formatError(error)); });
+  }
+
+  function submitTag(event) {
+    event.preventDefault();
+    tagMessage.hidden = true;
+    var group = tagGroup.value;
+    var slug = slugify(tagSlug.value);
+    var label = tagLabel.value.trim();
+    var description = tagDescription.value.trim();
+    var error = '';
+    if (!group) error = 'Choose a group.';
+    else if (!slug) error = 'Enter a tag slug.';
+    else if (!label) error = 'Enter a label.';
+    else if (!description) error = 'Enter a short description.';
+    if (error) {
+      tagMessage.textContent = error;
+      tagMessage.hidden = false;
+      return;
+    }
+    var key = group + '/' + slug;
+    var submit = tagForm.querySelector('button[type="submit"]');
+    if (submit) submit.disabled = true;
+    api('/api/tags', { method: 'POST', json: { key: key, label: label, description: description } })
+      .then(function (result) {
+        addTagToState(result, result.group);
+        state.selectedTags.add(result.key);
+        closeTagDialog();
+        renderTagPicker();
+        renderSelectedTags();
+        setDirty(true);
+        toast('Added tag ' + result.key + '.');
+      })
+      .catch(function (errorValue) {
+        tagMessage.textContent = formatError(errorValue);
+        tagMessage.hidden = false;
+      })
+      .finally(function () { if (submit) submit.disabled = false; });
+  }
+
+  // -------------------------------------------------------------------------
+  // Event wiring
+  // -------------------------------------------------------------------------
+
+  function bindEvents() {
+    form.addEventListener('submit', handleSave);
+    form.addEventListener('input', function (event) {
+      var target = event.target;
+      if (!target || target.id === 'tag-search' || target.id.indexOf('tag-add-') === 0) return;
+      if (target.id === 'field-slug') state.slugTouched = true;
+      if (target.id === 'field-title') {
+        if (state.mode === 'new' && !state.slugTouched) field('field-slug').value = slugify(target.value);
+        var heading = $('#editor-title');
+        if (heading) heading.textContent = target.value.trim() || (state.mode === 'new' ? 'New record' : 'Untitled');
+      }
+      setDirty(true);
+    });
+    form.addEventListener('change', function (event) {
+      if (!event.target || event.target.id === 'tag-search' || event.target.id.indexOf('tag-add-') === 0) return;
+      setDirty(true);
+    });
+
+    collectionRows.addEventListener('click', function (event) {
+      var row = event.target.closest('tr[data-slug]');
+      if (!row) return;
+      var selection = window.getSelection ? String(window.getSelection()).trim() : '';
+      if (selection) return;
+      selectRecord(row.dataset.slug);
+    });
+    recordList.addEventListener('click', function (event) {
+      var button = event.target.closest('.record-item');
+      if (button) selectRecord(button.dataset.slug);
+    });
+    recordSearch.addEventListener('input', function () {
+      setSearch(recordSearch.value);
+    });
+    tableSearch.addEventListener('input', function () {
+      setSearch(tableSearch.value);
+    });
+    $('#new-record').addEventListener('click', function () { startNew(); });
+    tableNewRecord.addEventListener('click', function () { startNew(); });
+    backToRecords.addEventListener('click', function () { showIndexView(); });
+    $('#delete-record').addEventListener('click', handleDelete);
+    $('#refresh-state').addEventListener('click', handleReload);
+    $('#validate-vault').addEventListener('click', handleValidate);
+
+    // Tags
+    tagSearch.addEventListener('input', filterTagPicker);
+    tagAddButton.addEventListener('click', submitQuickTag);
+    tagAddInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        submitQuickTag();
+      }
+    });
+    tagAddGroup.addEventListener('change', function () {
+      try { window.localStorage.setItem(TAG_GROUP_STORE, tagAddGroup.value); } catch (error) {}
+    });
+    tagPicker.addEventListener('click', function (event) {
+      var option = event.target.closest('.tag-option');
+      if (!option) return;
+      toggleTag(option.dataset.tag, option.getAttribute('aria-pressed') !== 'true');
+    });
+    selectedTagsEl.addEventListener('click', function (event) {
+      var remove = event.target.closest('[data-remove-tag]');
+      if (!remove) return;
+      var key = remove.dataset.removeTag;
+      state.selectedTags.delete(key);
+      var option = $$('.tag-option', tagPicker).find(function (item) { return item.dataset.tag === key; });
+      if (option) option.setAttribute('aria-pressed', 'false');
+      renderSelectedTags();
+      setDirty(true);
+    });
+    $('#add-tag-open').addEventListener('click', openTagDialog);
+    $('#tag-close').addEventListener('click', closeTagDialog);
+    $('#tag-cancel').addEventListener('click', closeTagDialog);
+    tagGroup.addEventListener('change', updateTagPrefix);
+    tagForm.addEventListener('submit', submitTag);
+    tagDialog.addEventListener('click', function (event) {
+      if (event.target === tagDialog) closeTagDialog();
+    });
+
+    // Images
+    $('#image-choose').addEventListener('click', function () { fileInput.click(); });
+    fileInput.addEventListener('change', function () {
+      handleImageFile(fileInput.files && fileInput.files[0]);
+      fileInput.value = '';
+    });
+    $('#image-remove').addEventListener('click', function () {
+      state.imageData = null;
+      state.imageName = '';
+      state.removeImage = true;
+      state.previewUrl = '';
+      updateImageUi();
+      setDirty(true);
+    });
+    imageDrop.addEventListener('dragover', function (event) {
+      event.preventDefault();
+      imageDrop.classList.add('is-dragging');
+    });
+    imageDrop.addEventListener('dragleave', function (event) {
+      if (!imageDrop.contains(event.relatedTarget)) imageDrop.classList.remove('is-dragging');
+    });
+    imageDrop.addEventListener('drop', function (event) {
+      event.preventDefault();
+      imageDrop.classList.remove('is-dragging');
+      var files = event.dataTransfer && event.dataTransfer.files;
+      if (files && files.length) handleImageFile(files[0]);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        if (!state.saving) handleSave();
+      }
+    });
+    window.addEventListener('beforeunload', function (event) {
+      if (!state.dirty) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+    window.addEventListener('hashchange', handleHashChange);
+  }
+
+  // -------------------------------------------------------------------------
+  // Boot
+  // -------------------------------------------------------------------------
+
+  function boot() {
+    bindEvents();
+    api('/api/state').then(function (data) {
+      applyState(data);
+      var wanted = null;
+      try { wanted = decodeURIComponent(window.location.hash.replace(/^#/, '')); } catch (error) {}
+      var record = wanted ? state.records.find(function (item) { return item.slug === wanted; }) : null;
+      if (record) selectRecord(record.slug, true);
+      else showIndexView(true);
+    }).catch(function (error) {
+      showNotice('Could not load the catalogue: ' + formatError(error));
+      if (recordList) recordList.replaceChildren();
+      if (collectionSummary) collectionSummary.textContent = 'Could not load the catalogue.';
+      if (collectionRows) {
+        collectionRows.replaceChildren();
+        var row = document.createElement('tr');
+        var cell = document.createElement('td');
+        cell.colSpan = 7;
+        cell.className = 'table-empty';
+        cell.textContent = 'Could not load the catalogue: ' + formatError(error);
+        row.appendChild(cell);
+        collectionRows.appendChild(row);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
