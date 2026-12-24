@@ -1,15 +1,17 @@
 # Deploying Dojin Lu on Cloudflare Workers
 
-The public site is live at **<https://www.dojinlu.workers.dev/>**. It is a **static-assets Worker**: Hugo builds `public/` locally, and Cloudflare stores and serves those files from its global network. There is no server runtime, database, or Worker application code.
+The public site is live at **<https://catalog.dojinlu.workers.dev/>**. It is a **static-assets Worker**: Hugo builds `public/` locally, and Cloudflare stores and serves those files from its global network. There is no server runtime, database, or Worker application code.
 
 ## How the hosting is set up
 
 - **Cloudflare account workers.dev subdomain:** `dojinlu`
-- **Worker name:** `www`
-- **Worker URL:** `https://www.dojinlu.workers.dev/`
+- **Worker name:** `catalog`
+- **Worker URL:** `https://catalog.dojinlu.workers.dev/`
 - **Source of the Worker config:** [`wrangler.jsonc`](../wrangler.jsonc)
 
-Cloudflare workers.dev URLs always have the form `<worker-name>.<account-subdomain>.workers.dev`. That is why the address is **`www.dojinlu.workers.dev`**; the bare `dojinlu.workers.dev` cannot be assigned and does not resolve. The account subdomain is shared by all Workers in the account.
+Cloudflare workers.dev URLs always have the form `<worker-name>.<account-subdomain>.workers.dev`. That is why the address is **`catalog.dojinlu.workers.dev`**; the bare `dojinlu.workers.dev` cannot be assigned and does not resolve. The account subdomain is shared by all Workers in the account.
+
+The former `www.dojinlu.workers.dev` Worker is kept as a small 301 redirect to `catalog.dojinlu.workers.dev`, preserving paths and query strings, so previously shared links continue to work.
 
 The Worker config tells Cloudflare to:
 
@@ -57,7 +59,7 @@ Alternatively, provide a Cloudflare API token with **Workers Scripts: Edit** cle
 
 The script:
 
-1. runs `scripts/build.sh` with `SITE_URL` set to `https://www.dojinlu.workers.dev` (override with `SITE_URL=...`);
+1. runs `scripts/build.sh` with `SITE_URL` set to `https://catalog.dojinlu.workers.dev` (override with `SITE_URL=...`);
 2. runs `npx wrangler@4.177.0 deploy --config wrangler.jsonc`.
 
 Wrangler uploads the assets, updates the Worker, and enables the workers.dev route. The site's HTML, CSS, JavaScript, images, sitemap, robots file, and headers are all part of `public/`. There is no separate image host.
@@ -65,7 +67,7 @@ Wrangler uploads the assets, updates the Worker, and enables the workers.dev rou
 You can also run the steps directly:
 
 ```bash
-SITE_URL=https://www.dojinlu.workers.dev ./scripts/build.sh
+SITE_URL=https://catalog.dojinlu.workers.dev ./scripts/build.sh
 npx wrangler@4.177.0 deploy --config wrangler.jsonc
 ```
 
@@ -88,7 +90,7 @@ The old NFS backup script and deploy scripts have been removed from the reposito
 - Cover images are no longer tracked in the repository; only `catalogue/assets/covers/.gitkeep` remains.
 - The old cover files were removed from the repository's reachable Git history with a history rewrite; `main` was force-pushed. The old GitHub Pages deployment was unpublished and its old Actions artifacts were removed.
 - The repository itself remains public and contains the code and Markdown catalogue metadata. GitHub's own content policies still apply to that content and to any new uploads. Do not add cover files back to Git.
-- The old `https://0haek.github.io/dojin-lu/` address is retired. The canonical public address is `https://www.dojinlu.workers.dev/`.
+- The old `https://0haek.github.io/dojin-lu/` address is retired. The canonical public address is `https://catalog.dojinlu.workers.dev/`.
 
 A history rewrite cannot guarantee that GitHub's internal storage has already garbage-collected every unreachable object. For maximum assurance, GitHub Support can purge old cached views/objects, or the repository can be recreated fresh from the current clean `main`.
 
@@ -113,15 +115,16 @@ The site currently uses the workers.dev address. To use a custom domain later, a
 | Wrangler login times out | Run it again and complete the browser prompt while it waits; make sure the browser is on the same computer. |
 | `Missing entry-point` or a config error | Keep `wrangler.jsonc` at the repository root; it deliberately has no `main` entry because this is an assets-only Worker. |
 | Build fails on a missing cover | Restore `catalogue/assets/covers/` from your backup; covers are local-only and required for a build. |
-| Links point to `localhost:1313` | Build through `./scripts/deploy-cloudflare.sh` (or pass `SITE_URL=https://www.dojinlu.workers.dev` to `build.sh`). |
-| A record URL is 404 | Make sure the deploy finished after the last build, and use the trailing slash URL; `www.dojinlu.workers.dev` cannot be shortened to `dojinlu.workers.dev`. |
-| Old GitHub Pages URL still loads | It should be unpublished; use `https://www.dojinlu.workers.dev/` as the canonical site. |
+| Links point to `localhost:1313` | Build through `./scripts/deploy-cloudflare.sh` (or pass `SITE_URL=https://catalog.dojinlu.workers.dev` to `build.sh`). |
+| A record URL is 404 | Make sure the deploy finished after the last build, and use the trailing slash URL; `catalog.dojinlu.workers.dev` cannot be shortened to `dojinlu.workers.dev`. |
+| Old GitHub Pages URL still loads | It should be unpublished; use `https://catalog.dojinlu.workers.dev/` as the canonical site. |
 | New content does not appear | Confirm the upload succeeded, then hard-reload. Static assets are versioned/fingerprinted; HTML should revalidate. |
 | Custom 404 or headers missing | Check that `404.html` and `_headers` exist in `public/` after the build; Workers handles them from `wrangler.jsonc`'s assets config. |
 
 ## Post-deploy checklist
 
-- [ ] `https://www.dojinlu.workers.dev/` loads with the catalogue.
+- [ ] `https://catalog.dojinlu.workers.dev/` loads with the catalogue.
+- [ ] `https://www.dojinlu.workers.dev/` returns a 301 redirect to the `catalog` URL and keeps the path.
 - [ ] All five demo cover images load.
 - [ ] A record opens; `/comics/second-chance/` loads and `/comics/second-chance` redirects to it.
 - [ ] An unknown path shows the custom 404 page.

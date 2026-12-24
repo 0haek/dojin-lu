@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-SITE_URL="${SITE_URL:-https://www.dojinlu.workers.dev}"
+SITE_URL="${SITE_URL:-https://catalog.dojinlu.workers.dev}"
 WRANGLER_VERSION="${WRANGLER_VERSION:-4.177.0}"
 
 if ! command -v npx >/dev/null 2>&1; then
@@ -23,5 +23,5 @@ fi
 echo "→ Building for ${SITE_URL}"
 SITE_URL="$SITE_URL" ./scripts/build.sh
 
-echo "→ Deploying static-assets Worker 'www'..."
+echo "→ Deploying static-assets Worker 'catalog'..."
 exec npx --yes "wrangler@${WRANGLER_VERSION}" deploy --config wrangler.jsonc "$@"

@@ -77,7 +77,7 @@ The header’s sun/moon button switches the palette on every page. A reader’s 
 
 ## Publishing
 
-The site is a static folder built on this Mac and deployed to **Cloudflare Workers static assets** at <https://www.dojinlu.workers.dev/>. Once Wrangler is logged in (see [docs/DEPLOYING.md](../docs/DEPLOYING.md)):
+The site is a static folder built on this Mac and deployed to **Cloudflare Workers static assets** at <https://catalog.dojinlu.workers.dev/>. Once Wrangler is logged in (see [docs/DEPLOYING.md](../docs/DEPLOYING.md)):
 
 ```bash
 ./scripts/deploy-cloudflare.sh --dry-run

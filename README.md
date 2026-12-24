@@ -6,7 +6,7 @@ A static, faceted catalogue for a personal doujinshi and fan-comic collection. T
 
 This repository contains a working prototype with five demo records based on the sample covers. All five are flagged as **demo records** in both the vault and the site. The unedited originals in `MEDIA/` stay local-only; the full-frame, EXIF-stripped working covers in `catalogue/assets/covers/` are also local-only (ignored by Git) and are deployed with the built site.
 
-**Live site:** <https://www.dojinlu.workers.dev/> · **Repository:** <https://github.com/0haek/dojin-lu>
+**Live site:** <https://catalog.dojinlu.workers.dev/> · **Repository:** <https://github.com/0haek/dojin-lu>
 
 ## What is already here
 
@@ -219,10 +219,10 @@ The about page and section descriptions are Markdown notes in the vault. The cat
 
 ## Deployment
 
-The live site is **<https://www.dojinlu.workers.dev/>**, served by a Cloudflare **Workers static-assets** Worker named `www` under the account's `dojinlu.workers.dev` subdomain. Cloudflare stores only the static build; the local editor and Hugo build never run there. There is no GitHub Pages deployment anymore.
+The live site is **<https://catalog.dojinlu.workers.dev/>**, served by a Cloudflare **Workers static-assets** Worker named `catalog` under the account's `dojinlu.workers.dev` subdomain. The former `www.dojinlu.workers.dev` address permanently redirects here. Cloudflare stores only the static build; the local editor and Hugo build never run there. There is no GitHub Pages deployment anymore.
 
 1. One-time Wrangler login (approve the Workers scopes): see [docs/DEPLOYING.md](docs/DEPLOYING.md).
-2. Run `./scripts/deploy-cloudflare.sh` to build for `SITE_URL=https://www.dojinlu.workers.dev` and deploy with Wrangler. `./scripts/deploy-cloudflare.sh --dry-run` validates without uploading.
+2. Run `./scripts/deploy-cloudflare.sh` to build for `SITE_URL=https://catalog.dojinlu.workers.dev` and deploy with Wrangler. `./scripts/deploy-cloudflare.sh --dry-run` validates without uploading.
 3. Commit and push only code/Markdown changes; covers stay local.
 
 [`wrangler.jsonc`](wrangler.jsonc) points Wrangler at `./public` with clean trailing-slash URLs, `404.html` handling, and `_headers`. Covers are ignored by Git and are not stored as originals in Cloudflare; keep your own backup of `catalogue/assets/covers/` and `MEDIA/`. Cover files were also removed from GitHub's reachable history, and the old GitHub Pages site has been unpublished. Full setup, URL, backup, and troubleshooting notes are in [docs/DEPLOYING.md](docs/DEPLOYING.md).
@@ -243,7 +243,7 @@ The live site is **<https://www.dojinlu.workers.dev/>**, served by a Cloudflare 
 - The age gate is enforced visually and by localStorage only. It is not suitable as a compliance or access-control mechanism.
 - The browser editor is local-only and writes straight to the vault; the public site has no write API and stays static. Obsidian/Markdown + Git remain the source of truth. There is no PDF/archive reader and no file downloads.
 - There are no webfonts or runtime third-party requests; the interface uses standard system sans-serif and monospace stacks.
-- The site was tested locally in current Chromium (headless) at desktop and mobile sizes, including keyboard search, facet combinations, exclusion, URL hydration, author pages and links, light/dark theme switching and persistence, mobile filter drawer, mobile menu, tag search, the no-JavaScript age fallback, and a GitHub-Pages-style subpath build. It is deployed on Cloudflare Workers at <https://www.dojinlu.workers.dev/>; GitHub Pages is retired. The local editor was exercised end-to-end in headless Chromium: create, original-image upload with EXIF strip and full-frame checks, field and tag edits, new-tag dialog, search, and delete.
+- The site was tested locally in current Chromium (headless) at desktop and mobile sizes, including keyboard search, facet combinations, exclusion, URL hydration, author pages and links, light/dark theme switching and persistence, mobile filter drawer, mobile menu, tag search, the no-JavaScript age fallback, and a GitHub-Pages-style subpath build. It is deployed on Cloudflare Workers at <https://catalog.dojinlu.workers.dev/>; GitHub Pages is retired. The local editor was exercised end-to-end in headless Chromium: create, original-image upload with EXIF strip and full-frame checks, field and tag edits, new-tag dialog, search, and delete.
 
 ## Credits and licences
 
