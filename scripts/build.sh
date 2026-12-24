@@ -2,7 +2,7 @@
 # Validate the vault, then build the static site.
 #
 # Local:      ./scripts/build.sh
-# NFS deploy: ./scripts/deploy-nfs.sh (passes SITE_URL for canonical URLs).
+# Deploy:     ./scripts/deploy-cloudflare.sh (passes SITE_URL for canonical URLs).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 

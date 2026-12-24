@@ -1,139 +1,135 @@
-# Deploying Dojin Lu on NearlyFreeSpeech.NET
+# Deploying Dojin Lu on Cloudflare Workers
 
-The public site is a plain static folder: `public/`. NearlyFreeSpeech.NET (NFS) hosts that folder, and no server-side runtime is needed. You build on your Mac and mirror the result over SSH with rsync. The catalogue's cover images are kept local and deployed with the site; they are never committed to GitHub.
+The public site is live at **<https://www.dojinlu.workers.dev/>**. It is a **static-assets Worker**: Hugo builds `public/` locally, and Cloudflare stores and serves those files from its global network. There is no server runtime, database, or Worker application code.
 
-This replaces the old GitHub Pages / Cloudflare setup. The migration branch removes the Pages workflow, and GitHub Pages is legacy until the cutover steps at the end of this guide are complete.
+## How the hosting is set up
 
-## How it fits together
+- **Cloudflare account workers.dev subdomain:** `dojinlu`
+- **Worker name:** `www`
+- **Worker URL:** `https://www.dojinlu.workers.dev/`
+- **Source of the Worker config:** [`wrangler.jsonc`](../wrangler.jsonc)
 
-```text
-local Mac
-  catalogue/ + covers/          local-only originals (ignored by Git)
-  scripts/admin.py              local editor, 127.0.0.1 only
-          │
-          ▼
-  ./scripts/deploy-nfs.sh       build with SITE_URL, then rsync public/
-          │
-          ▼
-NFS  /home/public/              HTML, CSS, JS, generated cover sizes
-     /home/protected/covers/    optional offsite backup of the originals
+Cloudflare workers.dev URLs always have the form `<worker-name>.<account-subdomain>.workers.dev`. That is why the address is **`www.dojinlu.workers.dev`**; the bare `dojinlu.workers.dev` cannot be assigned and does not resolve. The account subdomain is shared by all Workers in the account.
+
+The Worker config tells Cloudflare to:
+
+- serve `public/` as static assets
+- use `auto-trailing-slash` HTML handling, so `/comics/second-chance` redirects to `/comics/second-chance/`
+- serve the top-level `404.html` with a 404 status for missing paths
+- use the repository's `static/_headers` file for security and cache headers
+
+There is no GitHub Pages workflow anymore. **GitHub Pages is not used for this site.** The old GitHub Pages deployment has been unpublished, and the previous Pages workflow was removed from the repository.
+
+## Requirements
+
+- **Hugo 0.167.0**
+- **Python 3.10+**
+- **Node.js with `npx`** (Wrangler is fetched through `npx`; the deploy script pins Wrangler `4.177.0`)
+- A Cloudflare login that has access to the account holding the `dojinlu` workers.dev subdomain
+
+## One-time Wrangler login
+
+Wrangler keeps its own login, separate from the Cloudflare MCP connection used by DSH. From the repository root:
+
+```bash
+npx wrangler@4.177.0 whoami
+
+npx wrangler@4.177.0 login \
+  --scopes account:read \
+  --scopes user:read \
+  --scopes workers:write \
+  --scopes workers_scripts:write
 ```
 
-- **Hugo** renders the site locally. NFS does not need Hugo, Python, Node, or a build service.
-- **The local editor** stays on `127.0.0.1:8765`. Never deploy `scripts/admin.py` to NFS.
-- **Covers** in `catalogue/assets/covers/` are ignored by Git. The build needs them locally; without them `check_catalog.py` stops the build and records show the “No image yet” placeholder.
-- **Deployment is manual and attended.** NFS allows SSH/rsync; for key access, add your public key to your NFS membership keychain. NFS restricts unattended SSH use, so don't turn this into a background auto-deploy.
+The login opens a browser on this computer. Approve the Workers scopes. If the login times out, run it again and approve it while the command is waiting.
 
-## One-time NFS setup
-
-1. **Create the site** in the NFS member interface. A personal, non-revenue catalogue normally fits the **Non-Production** plan; choose **Production** if you want the full plan. Record the site's **short name**.
-2. On the site information panel, open **SSH/SFTP Information**. Note the username (`member_site`), hostname, and that the web root is **`/home/public/`**.
-3. **Add a domain alias** (optional). You can use the free `shortname.nfshost.com` address; custom domains need a DNS setup. TLS is automatic for sites created since May 2024; allow a few minutes after adding an alias.
-4. **Add an SSH key.** Make an Ed25519 key if you don't have one:
-
-   ```bash
-   ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_nfs -C "dojin-lu-nfs"
-   cat ~/.ssh/id_ed25519_nfs.pub
-   ```
-
-   Paste the public key into the keychain on the NFS **Profile** tab. Test the login:
-
-   ```bash
-   ssh -i ~/.ssh/id_ed25519_nfs member_site@ssh.xyz1.nearlyfreespeech.net
-   ```
-
-   Use the actual hostname shown in your site panel. The web root should be `/home/public`. Type `exit` to return.
-5. **Configure the deploy locally**:
-
-   ```bash
-   cp .env.nfs.example .env.nfs
-   ```
-
-   Fill in `SITE_URL` (the public URL, no trailing slash required) and `NFS_TARGET` (the SSH destination plus `/home/public/`). `.env.nfs` is gitignored. If your key isn't loaded in the SSH agent, set `RSYNC_RSH` as shown in the example.
+Alternatively, provide a Cloudflare API token with **Workers Scripts: Edit** clearance as `CLOUDFLARE_API_TOKEN`; do not commit tokens to this repository.
 
 ## Deploying
 
 ```bash
-# Build and preview the rsync changes without uploading
-./scripts/deploy-nfs.sh --dry-run
+# Optional: confirm the build and show what Wrangler would do
+./scripts/deploy-cloudflare.sh --dry-run
 
-# Build and upload
-./scripts/deploy-nfs.sh
+# Build and deploy
+./scripts/deploy-cloudflare.sh
 ```
 
-The script runs `scripts/build.sh` with `SITE_URL`, then rsyncs `public/` to `NFS_TARGET` with `--delete`. That removes stale pages and old image variants from the NFS web root. It does **not** touch `/home/protected/`.
+The script:
 
-It deliberately refuses a missing/localhost `SITE_URL` or a remote target that doesn't include `/home/public/`. If the build fails, nothing is uploaded.
+1. runs `scripts/build.sh` with `SITE_URL` set to `https://www.dojinlu.workers.dev` (override with `SITE_URL=...`);
+2. runs `npx wrangler@4.177.0 deploy --config wrangler.jsonc`.
 
-After the first upload, open `SITE_URL` in a browser. A new alias or certificate can take a few minutes to become active.
+Wrangler uploads the assets, updates the Worker, and enables the workers.dev route. The site's HTML, CSS, JavaScript, images, sitemap, robots file, and headers are all part of `public/`. There is no separate image host.
 
-## Cover images and backups
+You can also run the steps directly:
+
+```bash
+SITE_URL=https://www.dojinlu.workers.dev ./scripts/build.sh
+npx wrangler@4.177.0 deploy --config wrangler.jsonc
+```
+
+Cloudflare's static-asset requests are free and unlimited on Workers, so this small catalogue fits comfortably on the Workers Free plan. See [Workers static assets pricing](https://developers.cloudflare.com/workers/static-assets/) for the current limits.
+
+## Covers and backups
 
 `catalogue/assets/covers/` is **local-only**:
 
 - It is listed in `.gitignore`; only `.gitkeep` is tracked.
-- Covers still live in that folder on this Mac and are used by the editor, `new_comic.py`, and Hugo builds.
-- `git push` never includes them. A fresh clone starts without covers; restore them from backup before building.
-- The built site's processed images are in `public/` and are uploaded by `deploy-nfs.sh`.
+- Covers stay in that folder on this Mac and are used by the editor, `new_comic.py`, and Hugo builds.
+- `public/` contains the processed cover sizes and is uploaded by the deploy script.
+- The full-size original cover files are **not** stored in Cloudflare Storage and are **not** in GitHub. Keep your own backup (Time Machine, encrypted external drive, or another private location) of `catalogue/assets/covers/` and `MEDIA/`.
+- A fresh clone starts without covers; restore them from your backup before building or editing. The site will show cover placeholders if they are missing.
 
-NFS's `/home/protected/` directory is not web-accessible and is a good offsite copy for the originals. Add this line to `.env.nfs`:
+The old NFS backup script and deploy scripts have been removed from the repository.
 
-```bash
-NFS_BACKUP_TARGET="member_site@ssh.xyz1.nearlyfreespeech.net:/home/protected/covers/"
-```
+## GitHub state after the hosting migration
 
-Then run:
+- Cover images are no longer tracked in the repository; only `catalogue/assets/covers/.gitkeep` remains.
+- The old cover files were removed from the repository's reachable Git history with a history rewrite; `main` was force-pushed. The old GitHub Pages deployment was unpublished and its old Actions artifacts were removed.
+- The repository itself remains public and contains the code and Markdown catalogue metadata. GitHub's own content policies still apply to that content and to any new uploads. Do not add cover files back to Git.
+- The old `https://0haek.github.io/dojin-lu/` address is retired. The canonical public address is `https://www.dojinlu.workers.dev/`.
 
-```bash
-./scripts/backup-covers.sh --dry-run
-./scripts/backup-covers.sh
-```
+A history rewrite cannot guarantee that GitHub's internal storage has already garbage-collected every unreachable object. For maximum assurance, GitHub Support can purge old cached views/objects, or the repository can be recreated fresh from the current clean `main`.
 
-Also keep a local backup if the photos matter to you: once covers are out of Git, losing this Mac's `assets/covers/` folder would mean re-importing every original.
+## Updating content
 
-## Cutover checklist
+1. Edit the catalogue locally with the local editor or Obsidian; add covers locally under `catalogue/assets/covers/`.
+2. Preview with `./scripts/dev.sh` and check changes.
+3. Build and publish with `./scripts/deploy-cloudflare.sh`.
+4. Commit and push only the Markdown/code changes — never the covers.
 
-The migration branch is local. Do not merge or push it until the NFS site has been tested and you're ready to stop using GitHub Pages.
+The local editor stays on `127.0.0.1:8765`. It is not deployed to Cloudflare.
 
-1. **Deploy to NFS** and verify the site at its `*.nfshost.com` address (or custom domain).
-2. **Verify the content**: catalogue pages, covers, tag/author pages, display fonts, light/dark mode, and the 18+ gate.
-3. **Move the site out of GitHub's public history.** The covers are still in old commits in `0haek/dojin-lu`; removing them from the current tree does not erase history. Pick one:
-   - **Clean repository (recommended):** create a fresh GitHub repository from a clean tree with no cover images, push that, and retire the old repository/Pages site. This also removes the old Git history that contained the covers.
-   - **Rewrite history:** if you must keep the existing repo, remove `catalogue/assets/covers` from all commits with a history-rewrite tool such as `git filter-repo`, force-push the rewritten `main`, and ask GitHub to purge cached views of the old commits. Commit hashes will change.
-4. **Stop GitHub Pages.** Removing the workflow stops new deployments, but the last Pages deployment can remain live. In the repository, open **Settings → Pages → Unpublish site** (or retire the repository entirely). Confirm the old `github.io` URL no longer serves the catalogue.
-5. **Merge the migration branch into `main`** (or use the clean repo as the new source of truth) and make the GitHub repository private if you want the catalogue metadata kept out of public view. GitHub's adult-content rules apply to the repository as well as Pages; a private repo is not a free pass, so a code-only repository is the safest split.
-6. **Update the live link** in `README.md` and `docs/` to the NFS address.
+## Optional custom domain
 
-The migration branch keeps the site source and deployment script. Keeping `main` and the old Pages site alive until the NFS version is verified avoids a broken cutover.
+The site currently uses the workers.dev address. To use a custom domain later, add the domain to Cloudflare and attach it as a Worker custom domain in the Cloudflare dashboard (or with Wrangler); then set `SITE_URL` to that domain and redeploy. No custom domain is configured now.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
-| `Permission denied (publickey)` | Is the public key added to the NFS Profile keychain? Is the username the site username (`member_site`), not the member login? |
-| `Host key verification failed` | Confirm the SSH hostname from the NFS site panel and accept its fingerprint on first connection. |
-| `NFS_TARGET must point at the site web root` | Use the full destination, e.g. `member_site@ssh.xyz1.nearlyfreespeech.net:/home/public/`. |
-| `Missing SITE_URL or NFS_TARGET` | Copy `.env.nfs.example` to `.env.nfs` and fill in the values; environment variables override the file. |
-| `ERROR` from the build | Fix the vault check first: `python3 scripts/check_catalog.py`; a missing local cover stops the deploy. |
-| Site loads but links point to `localhost` | `SITE_URL` was missing or wrong. Re-run `./scripts/deploy-nfs.sh`. |
-| Images 404 or show “No image yet” | Covers must exist locally in `catalogue/assets/covers/`; restore from backup and redeploy. |
-| Changes don't appear | Confirm rsync succeeded, then hard-refresh. NFS may cache briefly. |
-| Pages still up after removing the workflow | The old deployment persists until you unpublish Pages or retire the repository. |
+| Wrangler asks you to log in | Run the `wrangler login` command above and approve the Workers scopes. |
+| Wrangler login times out | Run it again and complete the browser prompt while it waits; make sure the browser is on the same computer. |
+| `Missing entry-point` or a config error | Keep `wrangler.jsonc` at the repository root; it deliberately has no `main` entry because this is an assets-only Worker. |
+| Build fails on a missing cover | Restore `catalogue/assets/covers/` from your backup; covers are local-only and required for a build. |
+| Links point to `localhost:1313` | Build through `./scripts/deploy-cloudflare.sh` (or pass `SITE_URL=https://www.dojinlu.workers.dev` to `build.sh`). |
+| A record URL is 404 | Make sure the deploy finished after the last build, and use the trailing slash URL; `www.dojinlu.workers.dev` cannot be shortened to `dojinlu.workers.dev`. |
+| Old GitHub Pages URL still loads | It should be unpublished; use `https://www.dojinlu.workers.dev/` as the canonical site. |
+| New content does not appear | Confirm the upload succeeded, then hard-reload. Static assets are versioned/fingerprinted; HTML should revalidate. |
+| Custom 404 or headers missing | Check that `404.html` and `_headers` exist in `public/` after the build; Workers handles them from `wrangler.jsonc`'s assets config. |
 
 ## Post-deploy checklist
 
-- [ ] Home page loads at the NFS public URL as the catalogue itself.
-- [ ] All covers load, including generated responsive images; no “No image yet” placeholders.
-- [ ] Filter, search, sort, and the tag/author pages work; `/tags/` and `/authors/` load.
-- [ ] A record page opens, with the current humanist sans field labels and only the adult caption where `content/r18` is set.
-- [ ] Light/dark toggle works; age gate appears for a fresh browser profile.
-- [ ] An unknown URL shows the custom `404.html` page.
-- [ ] `/home/protected/covers/` has the original covers if you enabled backups.
-- [ ] `0haek.github.io/dojin-lu/` no longer serves the catalogue after cutover.
-- [ ] `README.md` and `docs/` point to the NFS URL.
+- [ ] `https://www.dojinlu.workers.dev/` loads with the catalogue.
+- [ ] All five demo cover images load.
+- [ ] A record opens; `/comics/second-chance/` loads and `/comics/second-chance` redirects to it.
+- [ ] An unknown path shows the custom 404 page.
+- [ ] `/tags/`, `/authors/`, and the age gate/theme toggle work.
+- [ ] CSS/JS load with long-lived cache headers; security headers are present.
+- [ ] `https://0haek.github.io/dojin-lu/` no longer serves the catalogue.
+- [ ] `git ls-files catalogue/assets/covers` shows only `.gitkeep`.
 
-## Notes about hosting
+## Notes on adult content and hosting
 
-NFS is shared, pay-as-you-go hosting: the site is billed by the day plus storage. For this small static catalogue the non-production plan is about $0.01/day plus roughly a cent a month for storage; bandwidth is currently not billed beyond the daily base allowance. See [NFS website pricing](https://www.nearlyfreespeech.net/services/hosting) for current rates and site type rules.
-
-NFS permits adult content, but you are responsible for complying with applicable laws and age restrictions and for having the right to distribute the images. The catalogue's browser-side age gate is a courtesy, not legal age verification.
+Cloudflare's terms allow lawful content, and Cloudflare's community guidance states that legal adult content is permitted; you remain responsible for complying with applicable laws and age restrictions and for having the rights to distribute the images. The site's browser-side age gate is a courtesy, not legal age verification. Cloudflare's current policy on adult content is less explicit than some hosts, so re-check its terms if that changes.

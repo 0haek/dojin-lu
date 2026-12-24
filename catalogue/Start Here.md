@@ -3,7 +3,7 @@
 This folder is the **Obsidian vault** and the only place catalogue content lives. Hugo reads it from here — you never need to copy notes into another CMS.
 
 > [!tip] The whole update loop
-> **Add a Markdown note in Obsidian → save → build locally → deploy with `./scripts/deploy-nfs.sh`.** Pushing to GitHub does not publish the site.
+> **Add a Markdown note in Obsidian → save → build locally → deploy with `./scripts/deploy-cloudflare.sh`.** Pushing to GitHub does not publish the site.
 
 > [!tip] Prefer a form?
 > Run `python3 scripts/admin.py` from the repository root and open <http://127.0.0.1:8765/>. It opens on a table of all records — click one to edit, or press **+ New record**. The local editor can create records, batch-add cover images as hidden drafts, upload the original image, choose tags, write the Admin Review, and save. It writes the same Markdown, is reachable only from this computer, and is never published.
@@ -17,7 +17,7 @@ This folder is the **Obsidian vault** and the only place catalogue content lives
 5. **Credit the author.** Add the printed name to the `authors` list, e.g. `Sarasenia`. That creates `/authors/sarasenia/` and links the name from every card and record page. Use the same spelling for all works by that author.
 6. **Write the note.** Anything under the frontmatter becomes the **Admin Review** section on the record page. Keep private information out — the note is published.
 7. **Preview.** From the repository root, run `hugo server --baseURL http://localhost:1313/` and open `http://localhost:1313/`.
-8. **Publish.** Run `./scripts/deploy-nfs.sh` from the repository root. See “Publishing” below.
+8. **Publish.** Run `./scripts/deploy-cloudflare.sh` from the repository root. See “Publishing” below.
 
 > [!warning] Three small rules
 > - Only the `tags` **property** counts for the site. A `#tag` typed in the body is just text.
@@ -77,16 +77,16 @@ The header’s sun/moon button switches the palette on every page. A reader’s 
 
 ## Publishing
 
-The site is a static folder built on this Mac and mirrored to **NearlyFreeSpeech.NET** over SSH with rsync. Once `.env.nfs` is configured (see [docs/DEPLOYING.md](../docs/DEPLOYING.md)):
+The site is a static folder built on this Mac and deployed to **Cloudflare Workers static assets** at <https://www.dojinlu.workers.dev/>. Once Wrangler is logged in (see [docs/DEPLOYING.md](../docs/DEPLOYING.md)):
 
 ```bash
-./scripts/deploy-nfs.sh --dry-run
-./scripts/deploy-nfs.sh
+./scripts/deploy-cloudflare.sh --dry-run
+./scripts/deploy-cloudflare.sh
 ```
 
-The script runs `scripts/check_catalog.py` and the Hugo build first, so a missing cover file, malformed tag, or reserved field stops a broken deploy before it happens. It uploads `public/` to the NFS web root. Covers stay local and are uploaded as part of the built site; they are never committed to GitHub.
+The script runs `scripts/check_catalog.py` and the Hugo build first, so a missing cover file, malformed tag, or reserved field stops a broken deploy before it happens. It then uploads `public/` to the Cloudflare Worker using Wrangler. Covers stay local and are uploaded as part of the built site; they are never committed to GitHub.
 
-Keep backups of the covers: `./scripts/backup-covers.sh` copies them to NFS protected storage. The old GitHub Pages workflow has been removed from the NFS migration branch; `main` still serves the legacy Pages site until cutover. See [docs/DEPLOYING.md](../docs/DEPLOYING.md) for the cutover checklist.
+Keep your own backups of `assets/covers/` and `MEDIA/`: Cloudflare serves only the generated cover sizes and the originals are local-only. GitHub Pages is retired, and the covers were removed from GitHub's history. See [docs/DEPLOYING.md](../docs/DEPLOYING.md) for setup, backups, and troubleshooting.
 
 ## Demo records
 
