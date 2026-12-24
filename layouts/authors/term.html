@@ -3,7 +3,7 @@
 
 {{ define "main" }}
 {{- $name := .Data.Term -}}
-{{- $pages := sort .Pages "Params.catalog_id" "asc" -}}
+{{- $pages := sort .Pages "Params.shelf_location" "asc" -}}
 <div class="container page-container">
   <nav class="breadcrumbs" aria-label="Breadcrumb">
     <a href="{{ site.Home.RelPermalink }}">Catalogue</a><span aria-hidden="true">/</span>

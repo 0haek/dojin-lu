@@ -11,13 +11,13 @@
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <header class="topbar">
-    <div class="topbar__brand">
+    <a class="topbar__brand" href="/" aria-label="Dojin Lu — return to all records">
       <img class="brand-image" src="/brand.png" width="34" height="34" alt="">
       <div>
         <div class="brand-name">Dojin Lu</div>
         <div class="brand-sub">Local catalogue editor</div>
       </div>
-    </div>
+    </a>
     <div class="topbar__right">
       <a class="topbar__link" href="http://localhost:1313/" target="_blank" rel="noopener">Preview site ↗</a>
       <span class="local-badge">LOCAL ONLY · 127.0.0.1</span>
@@ -37,7 +37,7 @@
       <label class="search-field">
         <span class="sr-only">Search records</span>
         <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m20 20-4.3-4.3"></path></svg>
-        <input id="record-search" type="search" placeholder="Search title, author, ID…" autocomplete="off" spellcheck="false">
+        <input id="record-search" type="search" placeholder="Search title, author, shelf…" autocomplete="off" spellcheck="false">
       </label>
       <p class="sidebar__count" id="record-count" aria-live="polite"></p>
 
@@ -65,19 +65,23 @@
             <label class="search-field collection-search">
               <span class="sr-only">Search records</span>
               <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m20 20-4.3-4.3"></path></svg>
-              <input id="table-search" type="search" placeholder="Search title, author, ID…" autocomplete="off" spellcheck="false">
+              <input id="table-search" type="search" placeholder="Search title, author, shelf…" autocomplete="off" spellcheck="false">
             </label>
             <button class="btn btn--primary" type="button" id="table-new-record">+ New record</button>
+            <button class="btn" type="button" id="batch-add-images" title="Create hidden draft records from multiple cover images">Batch add images</button>
+            <input id="batch-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden>
           </div>
         </div>
 
+        <div class="notice" id="collection-message" role="status" hidden></div>
+
         <div class="table-wrap">
           <table class="records-table">
-            <caption class="sr-only">All catalogue records, in record order</caption>
+            <caption class="sr-only">All catalogue records, in shelf order</caption>
             <thead>
               <tr>
                 <th scope="col" class="col-preview">Preview</th>
-                <th scope="col" class="col-id">No.</th>
+                <th scope="col" class="col-id">Shelf</th>
                 <th scope="col">Title</th>
                 <th scope="col">Authors</th>
                 <th scope="col">Tags</th>
@@ -152,13 +156,21 @@
                   <p class="hint">One per line. Each name gets its own author page and links from every card.</p>
                 </div>
                 <div class="field">
-                  <label for="field-slug">URL slug</label>
+                  <label for="field-slug">File slug</label>
                   <input id="field-slug" type="text" placeholder="second-chance" spellcheck="false" autocapitalize="off">
-                  <p class="hint" id="slug-hint">Lowercase words joined with hyphens. It becomes the record URL.</p>
+                  <p class="hint" id="slug-hint">Lowercase letters, numbers, and hyphens. Used for the Markdown and cover filenames — not the public URL.</p>
                 </div>
                 <div class="field">
-                  <label for="field-catalog-id">Catalog ID</label>
-                  <input id="field-catalog-id" type="text" placeholder="006">
+                  <label for="field-shelf-location">Shelf location</label>
+                  <input id="field-shelf-location" type="text" placeholder="e.g. 006 or A-1">
+                </div>
+                <div class="field field--full">
+                  <label for="field-public-url">Public URL</label>
+                  <div class="url-row">
+                    <input id="field-public-url" type="text" readonly placeholder="Starts from the title">
+                    <a class="btn btn--small" id="public-url-preview" target="_blank" rel="noopener" hidden title="Open this URL on the local preview (localhost:1313)">Open preview ↗</a>
+                  </div>
+                  <p class="hint">Generated from the title by Hugo. Changing the title changes this URL; the File slug does not affect it.</p>
                 </div>
                 <div class="field">
                   <label for="field-date">Filed date</label>
@@ -179,6 +191,10 @@
                 <div class="field">
                   <label for="field-language">Language</label>
                   <input id="field-language" type="text" placeholder="e.g. Japanese">
+                </div>
+                <div class="field">
+                  <label for="field-acquired-from">Acquired from</label>
+                  <input id="field-acquired-from" type="text" placeholder="Shop, event, gift, or other source">
                 </div>
               </div>
             </section>

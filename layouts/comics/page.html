@@ -9,7 +9,7 @@
 {{- with .Params.cover }}{{ $cover = resources.Get . }}{{ end -}}
 {{- $coverLink := "" -}}
 {{- with $cover }}{{ $coverLink = (.Resize "1600x webp q90").RelPermalink }}{{ end -}}
-{{- $shelf := sort (where site.RegularPages "Section" "comics") "Params.catalog_id" "asc" -}}
+{{- $shelf := sort (where site.RegularPages "Section" "comics") "Params.shelf_location" "asc" -}}
 {{- $pageIndex := -1 -}}
 {{- range $i, $candidate := $shelf -}}
   {{- if eq $candidate.Permalink $p.Permalink }}{{ $pageIndex = $i }}{{ end -}}
@@ -60,18 +60,17 @@
               {{ partial "cover-image.html" (dict "page" . "class" "detail-cover__img" "sizes" "detail" "eager" true) }}
             {{- if $coverLink }}</a>{{ else }}</div>{{ end }}
           </div>
+          {{- if $isAdult }}
           <figcaption class="detail-cover__caption">
-            <span>{{ with .Params.catalog_id }}Record No. {{ . }}{{ else }}Catalogue record{{ end }}</span>
-            <span>{{ if $isAdult }}Adult · 18+{{ else }}All ages{{ end }}</span>
+            <span>Adult · 18+</span>
           </figcaption>
+          {{- end }}
         </figure>
 
       </div>
 
       <div class="comic-hero__info">
         <p class="eyebrow">
-          {{ with .Params.catalog_id }}Record {{ . }}{{ else }}Catalogue record{{ end }}
-          <span class="sep">/</span>
           {{ partial "author-links.html" (dict "authors" (.Params.authors | default slice) "fallback" "Uncredited on cover") }}
         </p>
         <h1 class="comic-title">{{ .Title }}</h1>
@@ -93,6 +92,22 @@
             <dt>Language</dt>
             <dd>{{ with .Params.language }}{{ . }}{{ else }}<span class="fact-muted">Not recorded</span>{{ end }}</dd>
           </div>
+          <div>
+            <dt>Filed</dt>
+            <dd>{{ .Date.Format "2 Jan 2006" }}</dd>
+          </div>
+          <div>
+            <dt>Permalink</dt>
+            <dd class="fact-path">{{ .RelPermalink }}</dd>
+          </div>
+          <div>
+            <dt>Shelf location</dt>
+            <dd>{{ with .Params.shelf_location }}{{ . }}{{ else }}<span class="fact-muted">Not recorded</span>{{ end }}</dd>
+          </div>
+          <div>
+            <dt>Acquired from</dt>
+            <dd>{{ with .Params.acquired_from }}{{ . }}{{ else }}<span class="fact-muted">Not recorded</span>{{ end }}</dd>
+          </div>
         </dl>
 
         <div class="comic-tags">
@@ -110,14 +125,6 @@
         <h2 class="eyebrow">Admin Review</h2>
         <div class="prose">{{ .Content }}</div>
       </div>
-      <aside class="record-box" aria-label="Record details">
-        <p class="eyebrow">Record</p>
-        <dl>
-          <div><dt>Filed</dt><dd>{{ .Date.Format "2 Jan 2006" }}</dd></div>
-          <div><dt>Age</dt><dd>{{ if $isAdult }}18+{{ else }}All ages{{ end }}</dd></div>
-          <div><dt>Permalink</dt><dd class="record-box__path">{{ .RelPermalink }}</dd></div>
-        </dl>
-      </aside>
     </div>
 
     {{- if $related }}

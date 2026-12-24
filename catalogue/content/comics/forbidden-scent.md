@@ -3,7 +3,7 @@ title: "The Forbidden Scent of Lust"
 authors:
   - "Sarasenia"
 cover: "covers/forbidden-scent.jpg"
-catalog_id: "004"
+shelf_location: "004"
 sample: true
 hidden: false
 date: "2026-12-18"
@@ -11,6 +11,7 @@ series: "SilverAsh × Doctor"
 series_index: 1
 pages:
 language:
+acquired_from: ""
 tags:
   - fandom/arknights
   - theme/fantasy

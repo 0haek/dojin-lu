@@ -8,7 +8,7 @@
 {{- $groupKey := index (split $tag "/") 0 -}}
 {{- $groupLabel := $groupKey | humanize | title -}}
 {{- range hugo.Data.taxonomy.groups -}}{{ if eq .key $groupKey }}{{ $groupLabel = .label }}{{ end }}{{ end -}}
-{{- $pages := sort .Pages "Params.catalog_id" "asc" -}}
+{{- $pages := sort .Pages "Params.shelf_location" "asc" -}}
 {{- $archiveLink := printf "%s?tag=%s" site.Home.RelPermalink ($tag | urlquery) -}}
 
 {{- $counts := dict -}}

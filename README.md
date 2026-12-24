@@ -16,7 +16,7 @@ This repository contains a working prototype with five demo records based on the
 - **Comic records** with a full-frame original image, readable metadata, grouped tags, an **Admin Review** section, related records, and previous/next navigation. The image is the original photograph, not a cropped cover — and there is no separate photograph panel.
 - **18+ age gate** stored in the browser, with a working no-JavaScript fallback for entering; a static site cannot enforce age verification server-side. The 18+ labels follow the `content/r18` content note — they are not a platform flag.
 - **Obsidian vault** in `catalogue/` with templates, property types, a vault guide, a tag workbook, and a paper-toned editor snippet.
-- **Local editor** on `127.0.0.1:8765` for adding records, replacing original images, choosing tags, writing Admin Review notes, and editing every field without bouncing through Obsidian. It is loopback-only and not part of the published site.
+- **Local editor** on `127.0.0.1:8765` for adding records, batch-importing cover images, replacing original images, choosing tags, writing Admin Review notes, and editing every field without bouncing through Obsidian. It is loopback-only and not part of the published site.
 - **Zero-dependency helpers** for scaffolding notes, validating the vault, ingesting images at full frame with EXIF stripped (Pillow or ImageMagick required), and building.
 - **Deployment** ready for GitHub Pages and Cloudflare Pages, including a GitHub Actions workflow and subpath-safe URLs.
 - **No webfonts.** Text uses the operating system's standard sans-serif stack, with a system monospace stack for keys and small labels. No CDN, analytics, database, or client framework.
@@ -72,7 +72,9 @@ python3 scripts/admin.py
 ./scripts/dev.sh
 ```
 
-Open <http://127.0.0.1:8765/>. The editor opens on an **All records** table — a 3:4 preview thumbnail is the first column, followed by record number, title, authors, tags, and filed date. Search the table, press **+ New record**, or click any row to edit. Inside a record, the left rail switches records and **← All records** returns to the table. You can replace the original image (drag it onto the preview or use **Choose image…**), edit every field, write the Admin Review Markdown, and add tags by typing into **Add a tag**: existing labels or `group/slug` keys are matched, and anything unmatched becomes a new tag in the selected group. The **Flags** section is platform-only: **Demo record** and **Hide from main catalogue**. Saving runs the same validator as the build and rolls the note/image change back if the vault check fails. Deleting a record removes its note and image. **Reload from disk** picks up edits made elsewhere.
+Open <http://127.0.0.1:8765/>. The editor opens on an **All records** table — a 3:4 preview thumbnail is the first column, followed by shelf location, title, authors, tags, and filed date. Search the table, press **+ New record**, or click any row to edit. The **Dojin Lu** mark at top left and **← All records** both return to the table. Inside a record, the left rail switches records. You can replace the original image (drag it onto the preview or use **Choose image…**), edit every field, write the Admin Review Markdown, and add tags by typing into **Add a tag**: existing labels or `group/slug` keys are matched, and anything unmatched becomes a new tag in the selected group. The **Flags** section is platform-only: **Demo record** and **Hide from main catalogue**. Saving runs the same validator as the build and rolls the note/image change back if the vault check fails. Deleting a record removes its note and image. **Reload from disk** picks up edits made elsewhere. The **File slug** names the Markdown/cover files; the read-only **Public URL** is generated from the title.
+
+**Batch add images** on the landing page lets you select several cover files at once. Each file becomes a hidden draft record — title from the filename, the next numeric shelf location, the default Format tags (`format/doujinshi`, `format/b5`), and your uploaded image. No content note is assumed. Edit each draft's details and uncheck **Hide from main catalogue** when it is ready.
 
 The editor is loopback-only (`127.0.0.1`), refuses cross-origin writes, and is not part of the Hugo build or deployed site. Uploaded images keep their original dimensions and full frame; EXIF metadata is stripped using ImageMagick or Pillow. If neither is available, uploads are refused rather than saved with location metadata. The complete guide is [docs/EDITOR.md](docs/EDITOR.md).
 
@@ -85,7 +87,7 @@ The Obsidian vault remains the source of truth for content.
 1. Open the **`catalogue/` folder** — not the repository root — as a vault in Obsidian.
 2. Read [Start Here](catalogue/Start%20Here.md) once. It is the in-vault walkthrough.
 3. Create a note in `content/comics/` using the **Comic** template (`Templates/Comic.md`).
-   - Name the file in lowercase-with-hyphens. `my-new-comic.md` becomes `/comics/my-new-comic/`.
+   - Name the file in lowercase-with-hyphens for tidy file names. The public URL is generated from the title — for example “My New Comic” becomes `/comics/my-new-comic/`. The editor shows it in the read-only **Public URL** field.
    - Fill in `title`, `date`, `authors`, and `tags`.
    - Put the **original** image in `assets/covers/` and set `cover` to `covers/<filename>` (relative to `catalogue/assets/`, not including `assets/`). There is no separate photo property or collection-photo panel.
    - Write the note text below the frontmatter. That text becomes the **Admin Review** section on the site.
@@ -127,12 +129,15 @@ Everything is plain YAML frontmatter. Blank is a valid value: the site prints �
 | `cover` | recommended | Full-frame original image path relative to `catalogue/assets/`, e.g. `covers/my-cover.jpg`. Displayed uncropped; EXIF is stripped on ingest. |
 | `series`, `series_index` | no | Series name and position. |
 | `pages`, `language` | no | Physical-copy details. |
-| `catalog_id` | no | Human-facing record number, shown as “Record 003”; also the default catalogue order. |
+| `acquired_from` | no | Where the copy came from (shop, event, gift, etc.). Blank shows “Not recorded”. |
+| `shelf_location` | no | Where the physical copy lives on the shelf (`001`–`005` for now). Shown in the record facts and editor; hidden from catalogue thumbnails. Also the default sort order. |
 | `sample` | no | `true` adds the “Demo record” notices. Remove or set false for real entries. |
 | `hidden` | no | `true` excludes the record from the main catalogue listing. Direct record URLs remain reachable. |
 | `body` | no | Markdown below the frontmatter becomes the Admin Review section. |
 
-Records are ordered by `catalog_id` by default; the other sort options are title, author, and filed date. `content/r18` drives the 18+ badges and age line; there is no separate adult flag. Flags are platform-only: `sample` (demo data) and `hidden` (exclude from the main catalogue). There are no shelf-weight, release-date, reading-status, condition, rating, or summary fields.
+Records are ordered by `shelf_location` by default (**Shelf order**); the other sort options are title, author, and filed date. `content/r18` drives the 18+ badges on catalogue cards and the adult-only cover caption on record pages; records without that tag have no caption. There is no separate adult flag. Flags are platform-only: `sample` (demo data) and `hidden` (exclude from the main catalogue). There are no catalog-ID, shelf-weight, release-date, reading-status, condition, rating, or summary fields.
+
+The label **File slug** in the editor refers to the Markdown/cover filename only. Hugo builds the public URL from the title (`/comics/<title-slug>/`); the editor displays that computed path separately under **Public URL**.
 
 ## How the tags work
 
@@ -149,7 +154,7 @@ The starter vocabulary has **43 tags across six groups**:
 
 Paper size is tracked as a Format tag. **B5** is `format/b5`; all five demo records carry it. Add other sizes to the same group when needed.
 
-`content/r18` is the adult-content note: it controls the 18+ badges and the age line on record pages. Platform flags (`sample`, `hidden`) do not change content classification.
+`content/r18` is the adult-content note: it controls the 18+ badges and the **Adult · 18+** cover caption on record pages. Records without it show no caption. Platform flags (`sample`, `hidden`) do not change content classification.
 
 On the catalogue page:
 

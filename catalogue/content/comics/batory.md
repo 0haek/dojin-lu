@@ -3,7 +3,7 @@ title: "BATORY"
 authors:
   - "Bakpia Manis"
 cover: "covers/batory.jpg"
-catalog_id: "005"
+shelf_location: "005"
 sample: true
 hidden: false
 date: "2026-12-18"
@@ -11,6 +11,7 @@ series:
 series_index:
 pages:
 language:
+acquired_from: ""
 tags:
   - content/r18
   - trait/hijab

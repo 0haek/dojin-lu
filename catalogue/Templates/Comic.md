@@ -2,7 +2,7 @@
 title: "{{title}}"
 authors: []
 cover: ""
-catalog_id: ""
+shelf_location: ""
 sample: false
 hidden: false
 date: "{{date:YYYY-MM-DD}}"
@@ -10,6 +10,7 @@ series: ""
 series_index:
 pages:
 language:
+acquired_from: ""
 tags:
   - format/doujinshi
   - format/b5

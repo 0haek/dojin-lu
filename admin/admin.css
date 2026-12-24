@@ -156,6 +156,12 @@ button {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.topbar__brand:hover .brand-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .brand-image {
   width: 34px;
@@ -895,6 +901,22 @@ input[readonly] {
   color: var(--muted);
   background: var(--panel-2);
 }
+.url-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.url-row input[readonly] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.url-row .btn {
+  flex: none;
+}
 input::placeholder,
 textarea::placeholder {
   color: var(--muted);
@@ -1424,6 +1446,9 @@ textarea {
   }
   .tag-add {
     grid-template-columns: 1fr;
+  }
+  .url-row {
+    flex-wrap: wrap;
   }
   .tag-add__button {
     width: 100%;

@@ -3,7 +3,7 @@ title: "Good Teacher 4"
 authors:
   - "Nodo"
 cover: "covers/good-teacher-4.jpg"
-catalog_id: "001"
+shelf_location: "001"
 sample: true
 hidden: false
 date: "2026-12-18"
@@ -11,6 +11,7 @@ series: "Good Teacher"
 series_index: 4
 pages:
 language:
+acquired_from: ""
 tags:
   - fandom/original
   - theme/workplace

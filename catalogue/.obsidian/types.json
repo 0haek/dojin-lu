@@ -3,7 +3,7 @@
     "title": "text",
     "authors": "multitext",
     "cover": "text",
-    "catalog_id": "text",
+    "shelf_location": "text",
     "sample": "checkbox",
     "hidden": "checkbox",
     "date": "date",
@@ -11,6 +11,7 @@
     "series_index": "number",
     "pages": "number",
     "language": "text",
+    "acquired_from": "text",
     "tags": "tags"
   }
 }

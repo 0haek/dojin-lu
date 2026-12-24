@@ -32,6 +32,7 @@
   --c-other: #6c6253;
 
   --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --label-sans: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
   --gutter: clamp(16px, 2.6vw, 36px);
@@ -1190,7 +1191,6 @@ html:has(.age-target:target) body {
   height: 100%;
   object-fit: contain;
 }
-.comic-card__index,
 .comic-card__adult {
   position: absolute;
   top: 5px;
@@ -1200,11 +1200,6 @@ html:has(.age-target:target) body {
   font-size: 12px;
   font-weight: 400;
   line-height: 1.3;
-}
-.comic-card__index {
-  left: 5px;
-  background: rgba(255, 253, 248, 0.92);
-  color: #1c1b17;
 }
 .comic-card__adult {
   right: 5px;
@@ -1558,7 +1553,7 @@ a.tag-chip:hover .tag-chip__mark {
 }
 .detail-cover__caption {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   padding-top: 8px;
   color: var(--muted);
@@ -1596,14 +1591,14 @@ a.tag-chip:hover .tag-chip__mark {
   border-bottom: 1px solid var(--line);
 }
 .comic-facts dt {
-  min-width: 80px;
+  min-width: 96px;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-family: var(--label-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 .comic-facts dd {
   color: var(--ink);
@@ -1612,6 +1607,12 @@ a.tag-chip:hover .tag-chip__mark {
 }
 .fact-muted {
   color: var(--muted);
+}
+.fact-path {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px !important;
 }
 .comic-tags {
   margin-top: 14px;
@@ -1627,6 +1628,13 @@ a.tag-chip:hover .tag-chip__mark {
 }
 .mini-heading .eyebrow {
   margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--label-sans);
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 .mini-link {
   display: inline-flex;
@@ -1655,18 +1663,20 @@ a.tag-chip:hover .tag-chip__mark {
   gap: 6px;
   margin-bottom: 5px;
   color: var(--ink-soft);
-  font-size: 13px;
+  font-family: var(--label-sans);
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.35;
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 .tag-group__count {
   margin-left: 3px;
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
+  font-family: var(--label-sans);
+  font-size: 12.5px;
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 .tag-group__list {
   display: flex;
@@ -1675,10 +1685,6 @@ a.tag-chip:hover .tag-chip__mark {
 }
 
 .comic-after {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 264px;
-  gap: 28px;
-  align-items: start;
   padding: 24px 0 16px;
 }
 .comic-note {
@@ -1687,50 +1693,6 @@ a.tag-chip:hover .tag-chip__mark {
 .comic-note > .eyebrow {
   margin-bottom: 10px;
 }
-.record-box {
-  padding: 14px 15px;
-  border: 1px solid var(--line);
-  background: var(--paper-bright);
-}
-.record-box dl {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 10px;
-}
-.record-box dl > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.record-box dl > div:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-.record-box dt {
-  flex: none;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.record-box dd {
-  text-align: right;
-}
-.record-box__path {
-  overflow-wrap: anywhere;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 12px !important;
-}
-
 .prose {
   color: var(--ink-soft);
   font-size: 16px;
@@ -2451,13 +2413,6 @@ a.tag-chip:hover .tag-chip__mark {
   .detail-cover {
     max-width: 290px;
   }
-  .comic-after {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  .record-box {
-    max-width: 420px;
-  }
   .related-head {
     flex-direction: column-reverse;
     align-items: flex-start;
@@ -2500,13 +2455,11 @@ a.tag-chip:hover .tag-chip__mark {
     padding-top: 5px;
     font-size: 12px;
   }
-  .comic-card__index,
   .comic-card__adult {
     top: 5px;
     padding: 2px 4px;
     font-size: 12px;
   }
-  .comic-card__index { left: 5px; }
   .comic-card__adult { right: 5px; }
   .tag-chip--compact {
     padding: 2px 5px;

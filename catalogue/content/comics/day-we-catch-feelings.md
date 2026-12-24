@@ -3,7 +3,7 @@ title: "The Day We Catch Feelings"
 authors:
   - "KILLZ"
 cover: "covers/day-we-catch-feelings.jpg"
-catalog_id: "002"
+shelf_location: "002"
 sample: true
 hidden: false
 date: "2026-12-18"
@@ -11,6 +11,7 @@ series:
 series_index:
 pages:
 language:
+acquired_from: ""
 tags:
   - fandom/love-and-deepspace
   - theme/romance

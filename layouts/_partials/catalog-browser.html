@@ -1,6 +1,6 @@
 {{- $comics := where site.RegularPages "Section" "comics" -}}
 {{- $comics = where $comics "Params.hidden" "ne" true -}}
-{{- $comics = sort $comics "Params.catalog_id" "asc" -}}
+{{- $comics = sort $comics "Params.shelf_location" "asc" -}}
 {{- $sampleCount := 0 -}}
 {{- range $comics -}}{{ if .Params.sample }}{{ $sampleCount = add $sampleCount 1 }}{{ end }}{{ end -}}
 
@@ -51,7 +51,7 @@
             <label class="sort-select">
               <span class="sr-only">Sort works</span>
               <select id="sort-select">
-                <option value="catalog">Record order</option>
+                <option value="shelf">Shelf order</option>
                 <option value="title">Title A–Z</option>
                 <option value="author">Author A–Z</option>
                 <option value="newest">Newest filed</option>

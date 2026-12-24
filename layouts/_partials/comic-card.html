@@ -10,13 +10,12 @@
 <article class="comic-card" data-card
   data-title="{{ $p.Title }}"
   data-author="{{ delimit $authors ", " | default "Uncredited on cover" }}"
-  data-catalog="{{ $p.Params.catalog_id }}"
+  data-shelf="{{ $p.Params.shelf_location }}"
   data-catalogued="{{ $p.Date.Format "2006-01-02" }}"
   data-tags="{{ delimit $tags "|" }}"
   data-search="{{ delimit $searchBits " " | lower }}">
   <a class="comic-card__cover" href="{{ $p.RelPermalink }}" aria-label="Open {{ $p.Title }}">
     {{ partial "cover-image.html" (dict "page" $p "class" "comic-card__img" "sizes" "card") }}
-    {{ with $p.Params.catalog_id }}<span class="comic-card__index">No. {{ . }}</span>{{ end }}
     {{ if $isAdult }}<span class="comic-card__adult" aria-label="Adults only">18+</span>{{ end }}
   </a>
   <div class="comic-card__body">

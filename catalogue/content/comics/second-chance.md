@@ -3,7 +3,7 @@ title: "Second Chance"
 authors:
   - "Sarasenia"
 cover: "covers/second-chance.jpg"
-catalog_id: "003"
+shelf_location: "003"
 sample: true
 hidden: false
 date: "2026-12-18"
@@ -11,6 +11,7 @@ series: "SilverAsh × Doctor"
 series_index: 2
 pages:
 language:
+acquired_from: ""
 tags:
   - fandom/arknights
   - theme/fantasy

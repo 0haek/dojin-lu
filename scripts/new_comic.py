@@ -140,7 +140,7 @@ def main() -> int:
         epilog=__doc__,
     )
     parser.add_argument("title", help="Display title of the comic")
-    parser.add_argument("--slug", help="URL/filename slug (default: generated from the title)")
+    parser.add_argument("--slug", help="File slug for the Markdown and cover filenames, not the public URL (default: generated from the title)")
     parser.add_argument(
         "--author",
         "--creator",
@@ -150,9 +150,10 @@ def main() -> int:
     )
     parser.add_argument("--cover", type=Path, help="Path to the original image; copied to catalogue/assets/covers/ with EXIF stripped")
     parser.add_argument("--tags", help="Comma-separated group/slug tags; overrides the template defaults")
-    parser.add_argument("--catalog-id", help="Short human-facing record number, e.g. 006")
+    parser.add_argument("--shelf-location", help="Where the copy lives on the shelf, e.g. 006 or A-1")
     parser.add_argument("--series", help="Series name")
     parser.add_argument("--series-index", type=int, help="Volume or position in the series")
+    parser.add_argument("--acquired-from", help="Where the copy was acquired")
     parser.add_argument("--date", default=dt.date.today().isoformat(), help="Filed date, YYYY-MM-DD (default: today)")
     parser.add_argument("--all-ages", action="store_true", help="Remove content/r18 from the tags (all-ages record)")
     parser.add_argument("--sample", action="store_true", help="Mark as a demo record")
@@ -168,7 +169,7 @@ def main() -> int:
 
     slug = args.slug or slugify(args.title)
     if not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", slug) or slug == "_index":
-        parser.error("slug must be lowercase letters, numbers, and single hyphens (and not _index)")
+        parser.error("file slug must be lowercase letters, numbers, and single hyphens (and not _index)")
 
     destination = COMICS / f"{slug}.md"
     if destination.exists() and not args.force:
@@ -215,12 +216,14 @@ def main() -> int:
             authors.append(author)
     if authors:
         text = set_authors(text, authors)
-    if args.catalog_id is not None:
-        text = set_field(text, "catalog_id", yaml_string(args.catalog_id))
+    if args.shelf_location is not None:
+        text = set_field(text, "shelf_location", yaml_string(args.shelf_location))
     if args.series is not None:
         text = set_field(text, "series", yaml_string(args.series))
     if args.series_index is not None:
         text = set_field(text, "series_index", str(args.series_index))
+    if args.acquired_from is not None:
+        text = set_field(text, "acquired_from", yaml_string(args.acquired_from))
     if args.sample:
         text = set_field(text, "sample", "true")
     if args.hide:

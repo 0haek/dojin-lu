@@ -14,6 +14,12 @@
   var tableNewRecord = $('#table-new-record');
   var editorNav = $('#editor-nav');
   var backToRecords = $('#back-to-records');
+  var brandHome = $('.topbar__brand');
+  var batchAddImages = $('#batch-add-images');
+  var batchImageInput = $('#batch-image-input');
+  var collectionMessage = $('#collection-message');
+  var fieldPublicUrl = $('#field-public-url');
+  var publicUrlPreview = $('#public-url-preview');
   var tagPicker = $('#tag-picker');
   var selectedTagsEl = $('#selected-tags');
   var tagSearch = $('#tag-search');
@@ -47,6 +53,7 @@
     original: null,
     dirty: false,
     saving: false,
+    batching: false,
     selectedTags: new Set(),
     imageData: null,
     imageName: '',
@@ -114,6 +121,19 @@
     noticeEl.textContent = '';
   }
 
+  function showCollectionNotice(message, kind) {
+    if (!collectionMessage) return;
+    collectionMessage.textContent = message;
+    collectionMessage.className = 'notice' + (kind ? ' notice--' + kind : '');
+    collectionMessage.hidden = false;
+  }
+
+  function clearCollectionNotice() {
+    if (!collectionMessage) return;
+    collectionMessage.hidden = true;
+    collectionMessage.textContent = '';
+  }
+
   function setDirty(dirty) {
     state.dirty = Boolean(dirty);
     updateSaveStatus();
@@ -151,6 +171,22 @@
       .replace(/^-+|-+$/g, '');
   }
 
+  function updatePublicUrl() {
+    if (!fieldPublicUrl) return;
+    var publicSlug = slugify(field('field-title').value.trim());
+    var path = publicSlug ? '/comics/' + publicSlug + '/' : '';
+    fieldPublicUrl.value = path;
+    if (publicUrlPreview) {
+      if (publicSlug) {
+        publicUrlPreview.hidden = false;
+        publicUrlPreview.href = 'http://localhost:1313' + path;
+      } else {
+        publicUrlPreview.hidden = true;
+        publicUrlPreview.removeAttribute('href');
+      }
+    }
+  }
+
   function field(id) { return $('#' + id); }
 
   // -------------------------------------------------------------------------
@@ -162,7 +198,7 @@
     var tokens = query ? query.split(/\s+/) : [];
     var records = state.records.filter(function (record) {
       if (!tokens.length) return true;
-      var haystack = [record.title, (record.authors || []).join(' '), record.catalog_id, record.slug].join(' ').toLowerCase();
+      var haystack = [record.title, (record.authors || []).join(' '), record.shelf_location, record.slug].join(' ').toLowerCase();
       return tokens.every(function (token) { return haystack.indexOf(token) !== -1; });
     });
     return { query: query, records: records };
@@ -211,7 +247,7 @@
         var blank = document.createElement('span');
         blank.className = 'record-thumb record-thumb--empty';
         blank.setAttribute('aria-hidden', 'true');
-        blank.textContent = record.catalog_id ? 'No.' + record.catalog_id : 'No image';
+        blank.textContent = 'No image';
         button.appendChild(blank);
       }
 
@@ -222,7 +258,7 @@
       copy.appendChild(title);
       var meta = document.createElement('span');
       meta.className = 'record-item__meta';
-      meta.textContent = [record.catalog_id ? 'No. ' + record.catalog_id : '', (record.authors || []).join(', ')].filter(Boolean).join(' · ');
+      meta.textContent = (record.authors || []).join(', ');
       if (record.sample) {
         var flag = document.createElement('span');
         flag.className = 'record-item__flags';
@@ -297,7 +333,7 @@
 
       var idCell = document.createElement('td');
       idCell.className = 'cell-id';
-      idCell.textContent = record.catalog_id || '—';
+      idCell.textContent = record.shelf_location || '—';
       row.appendChild(idCell);
 
       var titleCell = document.createElement('td');
@@ -397,7 +433,7 @@
     if (collectionSummary) {
       if (!total) collectionSummary.textContent = 'No records yet';
       else if (query) collectionSummary.textContent = records.length + ' of ' + total + ' records';
-      else collectionSummary.textContent = total + ' record' + (total === 1 ? '' : 's') + ' · ' + tagTotal + ' tags · record order';
+      else collectionSummary.textContent = total + ' record' + (total === 1 ? '' : 's') + ' · ' + tagTotal + ' tags · shelf order';
     }
   }
 
@@ -459,8 +495,8 @@
     } else {
       title.textContent = (record && record.title) || 'Untitled';
       var bits = [];
-      if (record && record.catalog_id) bits.push('No. ' + record.catalog_id);
-      if (state.slug) bits.push('/comics/' + state.slug + '/');
+      if (record && record.shelf_location) bits.push('Shelf ' + record.shelf_location);
+      if (state.slug) bits.push('File slug: ' + state.slug);
       $('#editor-meta').textContent = bits.join(' · ');
     }
     var deleteBtn = $('#delete-record');
@@ -500,12 +536,13 @@
     field('field-title').value = record.title || '';
     field('field-slug').value = record.slug || '';
     field('field-authors').value = (record.authors || []).join('\n');
-    field('field-catalog-id').value = record.catalog_id || '';
+    field('field-shelf-location').value = record.shelf_location || '';
     field('field-date').value = record.date || '';
     field('field-series').value = record.series || '';
     field('field-series-index').value = record.series_index === null || record.series_index === undefined ? '' : record.series_index;
     field('field-pages').value = record.pages === null || record.pages === undefined ? '' : record.pages;
     field('field-language').value = record.language || '';
+    field('field-acquired-from').value = record.acquired_from || '';
     field('field-hidden').checked = Boolean(record.hidden);
     field('field-sample').checked = Boolean(record.sample);
     field('field-body').value = record.body || '';
@@ -517,12 +554,13 @@
       title: '',
       slug: '',
       authors: [],
-      catalog_id: defaults.catalog_id || '',
+      shelf_location: defaults.shelf_location || '',
       date: defaults.date || '',
       series: '',
       series_index: null,
       pages: null,
       language: '',
+      acquired_from: '',
       hidden: Boolean(defaults.hidden),
       sample: Boolean(defaults.sample),
       body: ''
@@ -534,10 +572,11 @@
     state.previewUrl = '';
     state.slugTouched = false;
     field('field-slug').readOnly = false;
-    $('#slug-hint').textContent = 'Lowercase words joined with hyphens. It becomes the record URL.';
+    $('#slug-hint').textContent = 'Lowercase letters, numbers, and hyphens. Used for the Markdown and cover filenames — not the public URL.';
     updateImageUi();
     renderTagPicker();
     renderSelectedTags();
+    updatePublicUrl();
   }
 
   function prepareExistingRecord(record) {
@@ -549,10 +588,11 @@
     state.previewUrl = record.cover_url || '';
     state.slugTouched = true;
     field('field-slug').readOnly = true;
-    $('#slug-hint').textContent = 'The URL slug is fixed after creation. Create a new record to choose another.';
+    $('#slug-hint').textContent = 'The file slug is fixed after creation. It names the Markdown and cover files, not the public URL.';
     updateImageUi();
     renderTagPicker();
     renderSelectedTags();
+    updatePublicUrl();
   }
 
   // -------------------------------------------------------------------------
@@ -560,6 +600,7 @@
   // -------------------------------------------------------------------------
 
   function selectRecord(slug, force) {
+    if (state.batching) return;
     if (!force && state.dirty && !window.confirm('You have unsaved changes. Discard them and open another record?')) return;
     var record = state.records.find(function (item) { return item.slug === slug; });
     if (!record) return;
@@ -570,12 +611,14 @@
     prepareExistingRecord(record);
     state.dirty = false;
     clearNotice();
+    clearCollectionNotice();
     updateHeader();
     renderRecordList();
     try { history.replaceState(null, '', '#' + encodeURIComponent(slug)); } catch (error) {}
   }
 
   function startNew(force) {
+    if (state.batching) return;
     if (!force && state.dirty && !window.confirm('You have unsaved changes. Discard them and start a new record?')) return;
     showEditorView();
     state.mode = 'new';
@@ -584,6 +627,7 @@
     prepareNewRecord();
     state.dirty = false;
     clearNotice();
+    clearCollectionNotice();
     updateHeader();
     renderRecordList();
     try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (error) {}
@@ -1019,12 +1063,13 @@
       title: field('field-title').value.trim(),
       slug: field('field-slug').value.trim(),
       authors: authors.filter(function (item, index, all) { return all.indexOf(item) === index; }),
-      catalog_id: field('field-catalog-id').value.trim(),
+      shelf_location: field('field-shelf-location').value.trim(),
       date: field('field-date').value,
       series: field('field-series').value.trim(),
       series_index: integerValue('field-series-index'),
       pages: integerValue('field-pages'),
       language: field('field-language').value.trim(),
+      acquired_from: field('field-acquired-from').value.trim(),
       hidden: field('field-hidden').checked,
       sample: field('field-sample').checked,
       tags: allTagsInOrder(),
@@ -1038,7 +1083,7 @@
     var errors = [];
     if (!record.title) errors.push('Title is required.');
     var slug = record.slug || slugify(record.title);
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errors.push('URL slug must use lowercase letters, numbers, and single hyphens.');
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errors.push('File slug must use lowercase letters, numbers, and single hyphens.');
     if (!record.date) errors.push('Filed date is required.');
     if (!record.tags.length) errors.push('Choose at least one tag.');
     if (record.pages !== null && record.pages < 0) errors.push('Pages cannot be negative.');
@@ -1157,6 +1202,127 @@
       .finally(function () { if (submit) submit.disabled = false; });
   }
 
+  function readFileAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { reject(new Error('Could not read this file.')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function titleFromFileName(name) {
+    var base = String(name || '')
+      .replace(/\.[^.]+$/, '')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return base || 'Imported cover';
+  }
+
+  function uniqueBatchSlug(name, taken) {
+    var root = slugify(titleFromFileName(name)) || 'imported-cover';
+    var candidate = root;
+    var counter = 2;
+    while (taken.has(candidate)) {
+      candidate = root + '-' + counter;
+      counter += 1;
+    }
+    taken.add(candidate);
+    return candidate;
+  }
+
+  function nextBatchShelfStart() {
+    var numbers = state.records.map(function (record) {
+      return String(record.shelf_location || '').trim();
+    }).filter(function (value) {
+      return /^\d+$/.test(value);
+    }).map(Number);
+    return numbers.length ? Math.max.apply(null, numbers) + 1 : 1;
+  }
+
+  async function handleBatchImages(files) {
+    if (state.batching) return;
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+    clearNotice();
+    clearCollectionNotice();
+    state.batching = true;
+    if (batchAddImages) {
+      batchAddImages.disabled = true;
+      batchAddImages.textContent = 'Adding 0 / ' + list.length + '…';
+    }
+    var taken = new Set(state.records.map(function (record) { return record.slug; }));
+    var nextShelf = nextBatchShelfStart();
+    var tags = (state.defaults.tags || []).filter(function (tag) { return tag !== 'content/r18'; });
+    var created = [];
+    var failures = [];
+    for (var i = 0; i < list.length; i += 1) {
+      var file = list[i];
+      if (batchAddImages) batchAddImages.textContent = 'Adding ' + (i + 1) + ' / ' + list.length + '…';
+      if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+        failures.push((file && file.name ? file.name : 'file') + ': not an image');
+        continue;
+      }
+      if (file.size > 40 * 1024 * 1024) {
+        failures.push(file.name + ': over 40 MB');
+        continue;
+      }
+      try {
+        var dataUrl = await readFileAsDataUrl(file);
+        var shelfLocation = String(nextShelf).padStart(3, '0');
+        nextShelf += 1;
+        var payload = {
+          title: titleFromFileName(file.name),
+          slug: uniqueBatchSlug(file.name, taken),
+          authors: [],
+          shelf_location: shelfLocation,
+          sample: false,
+          hidden: true,
+          date: state.defaults.date || '',
+          series: '',
+          series_index: null,
+          pages: null,
+          language: '',
+          acquired_from: '',
+          tags: tags.slice(),
+          body: '',
+          image: { name: file.name || 'cover.jpg', data: dataUrl },
+          remove_image: false
+        };
+        await api('/api/records', { method: 'POST', json: payload });
+        created.push(payload.slug);
+      } catch (error) {
+        failures.push(file.name + ': ' + (error && error.message ? error.message : 'could not add'));
+      }
+    }
+    try {
+      if (created.length) {
+        var data = await api('/api/state');
+        applyState(data);
+        setSearch('');
+      }
+    } catch (error) {
+      failures.push('reload: ' + (error && error.message ? error.message : 'could not reload'));
+    }
+    state.batching = false;
+    if (batchAddImages) {
+      batchAddImages.disabled = false;
+      batchAddImages.textContent = 'Batch add images';
+    }
+    var lines = [];
+    if (created.length) {
+      lines.push('Added ' + created.length + ' hidden draft record' + (created.length === 1 ? '' : 's') + '. Click any row to edit its details, then uncheck Hide when ready.');
+    }
+    if (failures.length) {
+      lines.push(failures.length + ' image' + (failures.length === 1 ? '' : 's') + ' could not be added: ' + failures.slice(0, 3).join('; ') + (failures.length > 3 ? '…' : ''));
+    }
+    if (lines.length) {
+      showCollectionNotice(lines.join('\n'), failures.length ? 'error' : 'ok');
+      toast(created.length ? 'Added ' + created.length + ' hidden draft record' + (created.length === 1 ? '' : 's') + '.' : 'No images were added.');
+    }
+  }
+
   // -------------------------------------------------------------------------
   // Event wiring
   // -------------------------------------------------------------------------
@@ -1171,6 +1337,7 @@
         if (state.mode === 'new' && !state.slugTouched) field('field-slug').value = slugify(target.value);
         var heading = $('#editor-title');
         if (heading) heading.textContent = target.value.trim() || (state.mode === 'new' ? 'New record' : 'Untitled');
+        updatePublicUrl();
       }
       setDirty(true);
     });
@@ -1199,6 +1366,24 @@
     $('#new-record').addEventListener('click', function () { startNew(); });
     tableNewRecord.addEventListener('click', function () { startNew(); });
     backToRecords.addEventListener('click', function () { showIndexView(); });
+    if (brandHome) {
+      brandHome.addEventListener('click', function (event) {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        showIndexView();
+      });
+    }
+    if (batchAddImages && batchImageInput) {
+      batchAddImages.addEventListener('click', function () {
+        if (state.batching) return;
+        batchImageInput.click();
+      });
+      batchImageInput.addEventListener('change', function () {
+        var files = Array.prototype.slice.call(batchImageInput.files || []);
+        batchImageInput.value = '';
+        if (files.length) handleBatchImages(files);
+      });
+    }
     $('#delete-record').addEventListener('click', handleDelete);
     $('#refresh-state').addEventListener('click', handleReload);
     $('#validate-vault').addEventListener('click', handleValidate);

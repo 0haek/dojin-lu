@@ -52,7 +52,7 @@ SCALAR_ORDER = [
     "title",
     "authors",
     "cover",
-    "catalog_id",
+    "shelf_location",
     "sample",
     "hidden",
     "date",
@@ -60,6 +60,7 @@ SCALAR_ORDER = [
     "series_index",
     "pages",
     "language",
+    "acquired_from",
     "tags",
 ]
 LIST_FIELDS = {"authors", "tags"}
@@ -180,7 +181,7 @@ def parse_note(path: Path) -> dict:
         "title": raw.get("title", ""),
         "authors": lists.get("authors", []),
         "cover": raw.get("cover", ""),
-        "catalog_id": raw.get("catalog_id", ""),
+        "shelf_location": raw.get("shelf_location", ""),
         "sample": as_bool("sample", False),
         "hidden": as_bool("hidden", False),
         "date": raw.get("date", ""),
@@ -188,6 +189,7 @@ def parse_note(path: Path) -> dict:
         "series_index": as_int("series_index"),
         "pages": as_int("pages"),
         "language": raw.get("language", ""),
+        "acquired_from": raw.get("acquired_from", ""),
         "tags": tags,
         "body": body,
         "_extras": extras,
@@ -206,11 +208,11 @@ def public_record(record: dict) -> dict:
     return out
 
 
-def catalog_sort_key(record: dict) -> tuple:
-    catalog_id = str(record.get("catalog_id", "")).strip()
-    if catalog_id.isdigit():
-        return (0, int(catalog_id), "", record.get("title", "").lower(), record.get("slug", ""))
-    return (1, 0, catalog_id.lower(), record.get("title", "").lower(), record.get("slug", ""))
+def shelf_sort_key(record: dict) -> tuple:
+    shelf_location = str(record.get("shelf_location", "")).strip()
+    if shelf_location.isdigit():
+        return (0, int(shelf_location), "", record.get("title", "").lower(), record.get("slug", ""))
+    return (1, 0, shelf_location.lower(), record.get("title", "").lower(), record.get("slug", ""))
 
 
 def all_records() -> list[dict]:
@@ -222,7 +224,7 @@ def all_records() -> list[dict]:
             records.append(parse_note(path))
         except (OSError, UnicodeDecodeError, ValueError) as error:
             print(f"WARN: could not read {path.name}: {error}", file=sys.stderr)
-    records.sort(key=catalog_sort_key)
+    records.sort(key=shelf_sort_key)
     return records
 
 
@@ -267,10 +269,10 @@ def build_state() -> dict:
 
     authors = sorted({author for record in records for author in record.get("authors", [])}, key=str.casefold)
     tag_defaults = template_tags(TEMPLATE.read_text(encoding="utf-8")) or ["format/doujinshi", "content/r18"]
-    numeric_ids = [int(r["catalog_id"]) for r in records if r.get("catalog_id", "").isdigit()]
+    numeric_ids = [int(r["shelf_location"]) for r in records if r.get("shelf_location", "").isdigit()]
     defaults = {
         "date": dt.date.today().isoformat(),
-        "catalog_id": f"{max(numeric_ids, default=0) + 1:03d}",
+        "shelf_location": f"{max(numeric_ids, default=0) + 1:03d}",
         "sample": False,
         "hidden": False,
         "tags": tag_defaults,
@@ -335,15 +337,15 @@ def normalise_record(payload: dict, *, existing: dict | None = None) -> dict:
         raise ApiError(400, "Expected a JSON object.")
 
     title = validate_text(payload.get("title"), "Title", required=True)
-    slug = validate_text(payload.get("slug"), "URL slug")
+    slug = validate_text(payload.get("slug"), "File slug")
     if existing is not None:
         if slug and slug != existing["slug"]:
-            raise ApiError(400, "The URL slug cannot be changed on an existing record.")
+            raise ApiError(400, "The file slug cannot be changed on an existing record.")
         slug = existing["slug"]
     elif not slug:
         slug = slugify(title)
     if not SLUG_RE.match(slug):
-        raise ApiError(400, "URL slug must use lowercase letters, numbers, and single hyphens only.")
+        raise ApiError(400, "File slug must use lowercase letters, numbers, and single hyphens only.")
 
     authors: list[str] = []
     raw_authors = payload.get("authors", [])
@@ -356,8 +358,9 @@ def normalise_record(payload: dict, *, existing: dict | None = None) -> dict:
         if name and name not in authors:
             authors.append(name)
 
-    catalog_id = validate_text(payload.get("catalog_id", ""), "Catalog ID")
+    shelf_location = validate_text(payload.get("shelf_location", ""), "Shelf location")
     language = validate_text(payload.get("language", ""), "Language")
+    acquired_from = validate_text(payload.get("acquired_from", ""), "Acquired from")
     series = validate_text(payload.get("series", ""), "Series")
 
     series_index = validate_optional_int(payload.get("series_index"), "Series index")
@@ -399,7 +402,7 @@ def normalise_record(payload: dict, *, existing: dict | None = None) -> dict:
         "title": title,
         "authors": authors,
         "cover": existing.get("cover", "") if existing else "",
-        "catalog_id": catalog_id,
+        "shelf_location": shelf_location,
         "sample": bool(payload.get("sample", False)),
         "hidden": bool(payload.get("hidden", False)),
         "date": date,
@@ -407,6 +410,7 @@ def normalise_record(payload: dict, *, existing: dict | None = None) -> dict:
         "series_index": series_index,
         "pages": pages,
         "language": language,
+        "acquired_from": acquired_from,
         "tags": tags,
         "body": body,
         "_extras": extras,
@@ -426,9 +430,10 @@ def serialise_record(record: dict) -> str:
     labels = {
         "title": record["title"],
         "cover": record["cover"],
-        "catalog_id": record["catalog_id"],
+        "shelf_location": record["shelf_location"],
         "series": record["series"],
         "language": record["language"],
+        "acquired_from": record["acquired_from"],
         "date": record["date"],
     }
     lines = ["---", scalar_line("title", labels["title"])]
@@ -437,7 +442,7 @@ def serialise_record(record: dict) -> str:
         lines.extend(f"  - {q(author)}" for author in record["authors"])
     else:
         lines.append("authors: []")
-    lines.extend([scalar_line("cover", labels["cover"]), scalar_line("catalog_id", labels["catalog_id"])])
+    lines.extend([scalar_line("cover", labels["cover"]), scalar_line("shelf_location", labels["shelf_location"])])
     lines.append(f"sample: {'true' if record['sample'] else 'false'}")
     lines.append(f"hidden: {'true' if record['hidden'] else 'false'}")
     lines.append(scalar_line("date", labels["date"]))
@@ -445,6 +450,7 @@ def serialise_record(record: dict) -> str:
     lines.append(optional_line("series_index", record["series_index"]))
     lines.append(optional_line("pages", record["pages"]))
     lines.append(scalar_line("language", labels["language"]))
+    lines.append(scalar_line("acquired_from", labels["acquired_from"]))
     if record["tags"]:
         lines.append("tags:")
         lines.extend(f"  - {tag}" for tag in record["tags"])
@@ -536,9 +542,9 @@ def save_record(payload: dict, existing_slug: str | None = None, *, creating: bo
         slug = record["slug"]
         note_path = COMICS / f"{slug}.md"
         if creating and note_path.exists():
-            raise ApiError(409, f"A record already exists at /comics/{slug}/.")
+            raise ApiError(409, f"A record file already exists for the file slug '{slug}'.")
         if existing_slug and (note_path != COMICS / f"{existing_slug}.md"):
-            raise ApiError(400, "The URL slug cannot be changed on an existing record.")
+            raise ApiError(400, "The file slug cannot be changed on an existing record.")
 
         old_note = note_path.read_text(encoding="utf-8") if note_path.exists() else None
         old_cover = existing.get("cover", "") if existing else ""
@@ -789,7 +795,7 @@ class AdminHandler(BaseHTTPRequestHandler):
                 return
             slug = match.group(1)
             if not SLUG_RE.match(slug):
-                raise ApiError(400, "Invalid record slug.")
+                raise ApiError(400, "Invalid file slug.")
             result = save_record(self._read_json(), existing_slug=slug)
             self._send_json(200, result)
         except ApiError as error:
@@ -808,7 +814,7 @@ class AdminHandler(BaseHTTPRequestHandler):
                 return
             slug = match.group(1)
             if not SLUG_RE.match(slug):
-                raise ApiError(400, "Invalid record slug.")
+                raise ApiError(400, "Invalid file slug.")
             self._send_json(200, delete_record(slug))
         except ApiError as error:
             self._send_error_json(error.status, error.message, error.output)

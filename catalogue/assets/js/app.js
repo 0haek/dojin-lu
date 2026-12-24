@@ -158,7 +158,7 @@
     var scrim = document.getElementById('filter-scrim');
     var filterBadge = document.getElementById('filter-count');
     var facetItems = Array.prototype.slice.call(app.querySelectorAll('[data-facet-item]'));
-    var allowedSorts = ['catalog', 'title', 'author', 'newest'];
+    var allowedSorts = ['shelf', 'title', 'author', 'newest'];
     var params = new URLSearchParams(window.location.search);
     var requestedSort = params.get('sort') === 'creator' ? 'author' : params.get('sort');
 
@@ -167,7 +167,7 @@
         el: el,
         title: el.dataset.title || '',
         author: el.dataset.author || '',
-        catalog: el.dataset.catalog || '',
+        shelf: el.dataset.shelf || '',
         date: el.dataset.catalogued || '',
         tags: new Set((el.dataset.tags || '').split('|').filter(Boolean)),
         search: normalize(el.dataset.search || '')
@@ -187,7 +187,7 @@
       q: params.get('q') || '',
       tags: new Set(),
       not: new Set(),
-      sort: allowedSorts.indexOf(requestedSort) !== -1 ? requestedSort : 'catalog',
+      sort: allowedSorts.indexOf(requestedSort) !== -1 ? requestedSort : 'shelf',
       view: params.get('view') === 'list' ? 'list' : 'grid'
     };
     params.getAll('tag').forEach(function (tag) {
@@ -204,24 +204,24 @@
       button.setAttribute('aria-pressed', String(button.dataset.view === state.view));
     });
 
-    function compareCatalog(a, b) {
-      return (a.catalog || '').localeCompare(b.catalog || '', undefined, { numeric: true, sensitivity: 'base' }) ||
+    function compareShelf(a, b) {
+      return (a.shelf || '').localeCompare(b.shelf || '', undefined, { numeric: true, sensitivity: 'base' }) ||
         a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
     }
 
     function compareCards(a, b) {
       if (state.sort === 'title') {
-        return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) || compareCatalog(a, b);
+        return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) || compareShelf(a, b);
       }
       if (state.sort === 'author') {
         return a.author.localeCompare(b.author, undefined, { sensitivity: 'base' }) ||
           a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) ||
-          compareCatalog(a, b);
+          compareShelf(a, b);
       }
       if (state.sort === 'newest') {
-        return (b.date || '').localeCompare(a.date || '') || compareCatalog(a, b);
+        return (b.date || '').localeCompare(a.date || '') || compareShelf(a, b);
       }
-      return compareCatalog(a, b);
+      return compareShelf(a, b);
     }
 
     function matchesQuery(card, tokens) {
@@ -274,7 +274,7 @@
       if (trimmedQuery) next.set('q', trimmedQuery);
       Array.from(state.tags).sort().forEach(function (tag) { next.append('tag', tag); });
       Array.from(state.not).sort().forEach(function (tag) { next.append('not', tag); });
-      if (state.sort !== 'catalog') next.set('sort', state.sort);
+      if (state.sort !== 'shelf') next.set('sort', state.sort);
       if (state.view !== 'grid') next.set('view', state.view);
       var query = next.toString();
       url.search = query ? '?' + query : '';
