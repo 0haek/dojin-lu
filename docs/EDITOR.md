@@ -8,6 +8,8 @@ The default landing page is the **All records** table. Its first column is a 3:4
 
 ![Local editor — all records table](screenshots/editor.jpg)
 
+Screenshots in this guide replace cover art with a neutral **Cover redacted** placeholder.
+
 ## Start it
 
 From the repository root:

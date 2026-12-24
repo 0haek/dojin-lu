@@ -25,6 +25,8 @@ This repository contains a working prototype with five demo records based on the
 
 ## Screenshots
 
+Cover art is replaced with a neutral **Cover redacted** placeholder in these documentation screenshots.
+
 | Catalogue, filtered | Record |
 | --- | --- |
 | ![Catalogue with filters](docs/screenshots/catalogue.jpg) | ![Comic record](docs/screenshots/detail.jpg) |
@@ -141,7 +143,7 @@ The label **File slug** in the editor refers to the Markdown/cover filename only
 
 ## How the tags work
 
-The starter vocabulary has **43 tags across six groups**:
+The current vocabulary has **44 described tags across six groups** (43 are used by the five demo records; `content/r15` is currently unused):
 
 | Group | Count | Examples |
 | --- | ---: | --- |
@@ -149,7 +151,7 @@ The starter vocabulary has **43 tags across six groups**:
 | `character` | 6 | `character/silverash`, `character/zayne`, `character/teacher` |
 | `theme` | 4 | `theme/fantasy`, `theme/romance`, `theme/school-life` |
 | `trait` | 21 | `trait/glasses`, `trait/animal-ears`, `trait/hijab` |
-| `content` | 4 | `content/r18`, `content/hetero`, `content/solo-female` |
+| `content` | 5 | `content/r18`, `content/hetero`, `content/solo-female`, `content/r15` |
 | `format` | 5 | `format/doujinshi`, `format/fanbook`, `format/series`, `format/b5` |
 
 Paper size is tracked as a Format tag. **B5** is `format/b5`; all five demo records carry it. Add other sizes to the same group when needed.
