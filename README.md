@@ -2,11 +2,11 @@
 
 ![Dojin Lu catalogue](docs/screenshots/home.jpg)
 
-A static, faceted catalogue for a personal doujinshi and fan-comic collection. The library lives in a folder of Markdown notes you can open in Obsidian; Hugo turns that same folder into a fast, free-to-host website. The front page is the catalogue itself: filters on the left, a dense cover grid on the right, no landing-page preamble.
+A static, faceted catalogue for a personal doujinshi and fan-comic collection. The library lives in a folder of Markdown notes you can open in Obsidian; Hugo turns that same folder into a fast static website. The front page is the catalogue itself: filters on the left, a dense cover grid on the right, no landing-page preamble.
 
-This repository contains a working prototype with five demo records based on the sample covers. All five are flagged as **demo records** in both the vault and the site. The unedited originals in `MEDIA/` are kept local-only; the published `covers/` images are their full-frame, EXIF-stripped copies.
+This repository contains a working prototype with five demo records based on the sample covers. All five are flagged as **demo records** in both the vault and the site. The unedited originals in `MEDIA/` stay local-only; the full-frame, EXIF-stripped working covers in `catalogue/assets/covers/` are also local-only (ignored by Git) and are deployed with the built site.
 
-**Live site:** <https://0haek.github.io/dojin-lu/> · **Repository:** <https://github.com/0haek/dojin-lu>
+**Deployment:** NearlyFreeSpeech.NET via local build + rsync (see [Deployment](#deployment)) · **Repository:** <https://github.com/0haek/dojin-lu>
 
 ## What is already here
 
@@ -18,7 +18,7 @@ This repository contains a working prototype with five demo records based on the
 - **Obsidian vault** in `catalogue/` with templates, property types, a vault guide, a tag workbook, and a paper-toned editor snippet.
 - **Local editor** on `127.0.0.1:8765` for adding records, batch-importing cover images, replacing original images, choosing tags, writing Admin Review notes, and editing every field without bouncing through Obsidian. It is loopback-only and not part of the published site.
 - **Zero-dependency helpers** for scaffolding notes, validating the vault, ingesting images at full frame with EXIF stripped (Pillow or ImageMagick required), and building.
-- **Deployment** ready for GitHub Pages and Cloudflare Pages, including a GitHub Actions workflow and subpath-safe URLs.
+- **Deployment** to NearlyFreeSpeech.NET by local build + rsync; covers stay out of Git and no CI host is needed.
 - **No webfonts.** Text uses the operating system's standard sans-serif stack, with a system monospace stack for keys and small labels. No CDN, analytics, database, or client framework.
 - **Light and dark themes** with a persistent header toggle that works on every page; the first visit follows the reader's system preference.
 - Fingerprinted CSS and JavaScript URLs, so a browser cache cannot mix an old stylesheet with new HTML.
@@ -76,7 +76,7 @@ Open <http://127.0.0.1:8765/>. The editor opens on an **All records** table — 
 
 **Batch add images** on the landing page lets you select several cover files at once. Each file becomes a hidden draft record — title from the filename, the next numeric shelf location, the default Format tags (`format/doujinshi`, `format/b5`), and your uploaded image. No content note is assumed. Edit each draft's details and uncheck **Hide from main catalogue** when it is ready.
 
-The editor is loopback-only (`127.0.0.1`), refuses cross-origin writes, and is not part of the Hugo build or deployed site. Uploaded images keep their original dimensions and full frame; EXIF metadata is stripped using ImageMagick or Pillow. If neither is available, uploads are refused rather than saved with location metadata. The complete guide is [docs/EDITOR.md](docs/EDITOR.md).
+The editor is loopback-only (`127.0.0.1`), refuses cross-origin writes, and is not part of the Hugo build or deployed site. Uploaded images keep their original dimensions and full frame; EXIF metadata is stripped using ImageMagick or Pillow. If neither is available, uploads are refused rather than saved with location metadata. Covers the editor writes stay in `catalogue/assets/covers/` and are never committed; deploy them with `scripts/deploy-nfs.sh` and back them up. The complete guide is [docs/EDITOR.md](docs/EDITOR.md).
 
 ![Local editor — all records table](docs/screenshots/editor.jpg)
 
@@ -92,7 +92,7 @@ The Obsidian vault remains the source of truth for content.
    - Put the **original** image in `assets/covers/` and set `cover` to `covers/<filename>` (relative to `catalogue/assets/`, not including `assets/`). There is no separate photo property or collection-photo panel.
    - Write the note text below the frontmatter. That text becomes the **Admin Review** section on the site.
 4. Preview locally with `./scripts/dev.sh` if you want to check it before pushing.
-5. Commit the changed files and push to `main`. The included GitHub Actions workflow — or a connected Cloudflare Pages project — rebuilds and publishes the site.
+5. Build/preview locally, then run `./scripts/deploy-nfs.sh` to publish. Commit and push note/code changes if you keep a GitHub history — but never commit the cover images.
 
 ### Faster route for a new work
 
@@ -107,7 +107,7 @@ python3 scripts/new_comic.py "My New Comic" \
 
 That creates the note and copies the image into `assets/covers/` with EXIF stripped and the full frame kept. Then open the note in Obsidian or the local editor to add tags and the Admin Review text. Use `--help` for all flags and `--dry-run` to see what it would write.
 
-For pushing without a terminal, use **GitHub Desktop** (or the community Obsidian Git plugin). You do not need to touch `public/` — it is generated output and is ignored by Git.
+For source commits without a terminal, use **GitHub Desktop** (or the community Obsidian Git plugin). Deployment is the terminal command `./scripts/deploy-nfs.sh`. You do not need to touch `public/` — it is generated output and is ignored by Git.
 
 > **Three things that trip people up**
 > - Only the `tags` **property** counts for the catalogue. A `#tag` typed into the note body is just text.
@@ -126,7 +126,7 @@ Everything is plain YAML frontmatter. Blank is a valid value: the site prints �
 | `date` | yes | Filed/catalogued date, `YYYY-MM-DD`. Used for “Newest filed”. |
 | `tags` | yes | List of `group/slug` keys. |
 | `authors` | recommended | List of artists, circles, or credits as printed. Each name gets an author page. |
-| `cover` | recommended | Full-frame original image path relative to `catalogue/assets/`, e.g. `covers/my-cover.jpg`. Displayed uncropped; EXIF is stripped on ingest. |
+| `cover` | recommended | Full-frame image path relative to `catalogue/assets/`, e.g. `covers/my-cover.jpg`. Displayed uncropped; EXIF is stripped on ingest. Cover files are local-only and ignored by Git. |
 | `series`, `series_index` | no | Series name and position. |
 | `pages`, `language` | no | Physical-copy details. |
 | `acquired_from` | no | Where the copy came from (shop, event, gift, etc.). Blank shows “Not recorded”. |
@@ -194,7 +194,7 @@ catalogue/                    Obsidian vault + Hugo source for content
 │   └── authors/_index.md     Authors page description
 ├── data/taxonomy.yaml        groups, labels, descriptions
 └── assets/
-    ├── covers/               full-frame original images, EXIF stripped
+    ├── covers/               full-frame images, local-only (ignored by Git)
     ├── css/main.css          source stylesheet (minified + fingerprinted by Hugo)
     └── js/app.js             age gate, search, facets, URL state, tag search
 
@@ -206,8 +206,10 @@ scripts/
 ├── new_comic.py              scaffold a record + ingest the original image
 ├── admin.py                  loopback-only local editor server
 ├── build.sh                  validate, then build with the right base URL
+├── deploy-nfs.sh             validate, build, and rsync public/ to NFS
+├── backup-covers.sh          back up local covers to NFS protected storage
 └── dev.sh                    validate, then run the local Hugo server
-.github/workflows/deploy-pages.yml
+.env.nfs.example              NFS deploy settings template
 hugo.toml                     site settings (Obsidian path, labels, options)
 MEDIA/                        original camera samples, local only (ignored by Git)
 ```
@@ -216,29 +218,13 @@ The about page and section descriptions are Markdown notes in the vault. The cat
 
 ## Deployment
 
-Both free hosts work with the same repository and the same build script. No secrets, server, or database are needed.
+The public site is a static folder built on this Mac and mirrored to NearlyFreeSpeech.NET over SSH with rsync. NFS serves only `public/`; the local editor and build never run there.
 
-### GitHub Pages
+1. Read [docs/DEPLOYING.md](docs/DEPLOYING.md) for the NFS site, SSH key, and domain setup.
+2. Copy `.env.nfs.example` to `.env.nfs` and fill in `SITE_URL` and `NFS_TARGET`.
+3. Run `./scripts/deploy-nfs.sh --dry-run`, then `./scripts/deploy-nfs.sh`.
 
-1. Create a repository and push this folder to `main`.
-2. In **Settings → Pages → Build and deployment**, choose **Source: GitHub Actions**.
-3. Pushing to `main` (or running **Deploy to GitHub Pages** from the Actions tab) builds and deploys the site.
-
-The workflow runs `./scripts/build.sh`, passing `configure-pages`’s base URL so links work under `https://<user>.github.io/<repo>/`. A custom domain set in Pages settings is picked up on the next run.
-
-### Cloudflare Pages
-
-Connect the repository and use:
-
-| Setting | Value |
-| --- | --- |
-| Build command | `./scripts/build.sh` |
-| Output directory | `public` |
-| Environment variable | `HUGO_VERSION=0.167.0` |
-
-Cloudflare supplies `CF_PAGES_URL`, which `build.sh` uses automatically for production and preview URLs. If you attach a custom domain, add `SITE_URL=https://your.domain` as an environment variable so canonical/social URLs use it.
-
-Full checklists, custom-domain notes, and troubleshooting are in [docs/DEPLOYING.md](docs/DEPLOYING.md). A subpath build was also verified locally against the live site URLs used by GitHub Pages project sites.
+Covers are ignored by Git and uploaded as part of `public/`. Use `./scripts/backup-covers.sh` to keep the original covers in NFS `/home/protected/`. The old GitHub Pages workflow has been removed from this branch; see the cutover checklist in [docs/DEPLOYING.md](docs/DEPLOYING.md) before retiring the legacy Pages site.
 
 ## Before you go public
 
@@ -247,7 +233,7 @@ Full checklists, custom-domain notes, and troubleshooting are in [docs/DEPLOYING
 - **Replace or complete the five demo records** and set `sample: false` in each, or delete them and their covers. The tag vocabulary is a light demo set drawn from the covers plus a couple of creator/fandom lookups — not a deep bibliographic backfill. Treat creator credits and the partly obscured `BATORY` title as provisional and check colophons. The `Good Teacher 4` creator “Nodo” is from public listings rather than the photographed cover.
 - **Review the content and legal position.** The sample covers belong to their respective creators. No downloads are hosted; the site is a catalogue with commentary. Decide whether a license and a takedown/contact route suit your public instance. No licence has been chosen for this code.
 - **Remember the gate is not security.** Everything in the published site can be read by anyone with its URL.
-- **Keep private information out of the vault.** Anything written in a note is published. Images copied by the local editor or `new_comic.py` are converted and stripped of EXIF (Pillow or ImageMagick is required); the demo cover images were processed the same way from the camera originals. The originals stay local-only in `MEDIA/`, which is excluded from Git via `.gitignore`.
+- **Keep private information out of the vault.** Anything written in a note is published. Images copied by the local editor or `new_comic.py` are converted and stripped of EXIF (Pillow or ImageMagick is required); the demo cover images were processed the same way from the camera originals. Both the camera originals in `MEDIA/` and the working covers in `catalogue/assets/covers/` are excluded from Git via `.gitignore` and must be backed up separately.
 
 ## Prototype notes and limits
 
@@ -256,7 +242,7 @@ Full checklists, custom-domain notes, and troubleshooting are in [docs/DEPLOYING
 - The age gate is enforced visually and by localStorage only. It is not suitable as a compliance or access-control mechanism.
 - The browser editor is local-only and writes straight to the vault; the public site has no write API and stays static. Obsidian/Markdown + Git remain the source of truth. There is no PDF/archive reader and no file downloads.
 - There are no webfonts or runtime third-party requests; the interface uses standard system sans-serif and monospace stacks.
-- The site was tested locally in current Chromium (headless) at desktop and mobile sizes, including keyboard search, facet combinations, exclusion, URL hydration, author pages and links, light/dark theme switching and persistence, mobile filter drawer, mobile menu, tag search, the no-JavaScript age fallback, and a GitHub-Pages-style subpath build. It is deployed at GitHub Pages. The local editor was exercised end-to-end in headless Chromium: create, original-image upload with EXIF strip and full-frame checks, field and tag edits, new-tag dialog, search, and delete.
+- The site was tested locally in current Chromium (headless) at desktop and mobile sizes, including keyboard search, facet combinations, exclusion, URL hydration, author pages and links, light/dark theme switching and persistence, mobile filter drawer, mobile menu, tag search, the no-JavaScript age fallback, and a GitHub-Pages-style subpath build. Deployment is being moved from GitHub Pages to NearlyFreeSpeech.NET via local build + rsync. The local editor was exercised end-to-end in headless Chromium: create, original-image upload with EXIF strip and full-frame checks, field and tag edits, new-tag dialog, search, and delete.
 
 ## Credits and licences
 

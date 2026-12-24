@@ -3,7 +3,7 @@
 This folder is the **Obsidian vault** and the only place catalogue content lives. Hugo reads it from here — you never need to copy notes into another CMS.
 
 > [!tip] The whole update loop
-> **Add a Markdown note in Obsidian → save → commit and push.** GitHub Actions (or Cloudflare Pages) rebuilds the static site.
+> **Add a Markdown note in Obsidian → save → build locally → deploy with `./scripts/deploy-nfs.sh`.** Pushing to GitHub does not publish the site.
 
 > [!tip] Prefer a form?
 > Run `python3 scripts/admin.py` from the repository root and open <http://127.0.0.1:8765/>. It opens on a table of all records — click one to edit, or press **+ New record**. The local editor can create records, batch-add cover images as hidden drafts, upload the original image, choose tags, write the Admin Review, and save. It writes the same Markdown, is reachable only from this computer, and is never published.
@@ -12,12 +12,12 @@ This folder is the **Obsidian vault** and the only place catalogue content lives
 
 1. **Create the note.** In `content/comics/`, create a new note and insert [[Templates/Comic]] (`Ctrl/Cmd + P` → *Templates: Insert template*). If that command is not listed, turn on the core **Templates** plugin in *Settings → Core plugins*; the template folder is already configured. Name the note in lowercase-with-hyphens for tidy file names — that filename is internal and names the cover; the public URL comes from the title (e.g. title “My New Comic” → `/comics/my-new-comic/`). The local editor shows the computed URL in its read-only **Public URL** field.
 2. **Fill the properties.** At minimum: `title`, `date`, `authors`, `cover`, and `tags`. Blank fields are fine — the site shows “Not recorded” rather than inventing a detail. `shelf_location` records where the physical copy lives; it appears in the record facts and editor, not on catalogue thumbnails.
-3. **Add the image.** Put the **original** photograph in `assets/covers/` and set the `cover` property to `covers/<filename>`. The path is relative to `catalogue/assets/` — do **not** include `assets/` in the property. The site shows the full frame, uncropped, and there is no separate `photo` property or collection-photograph panel. Use a JPEG or WebP portrait image if possible; Hugo makes the responsive copies. (The local editor and helper strip EXIF automatically. If you add a file by hand, strip metadata first — the camera originals stay in `MEDIA/`.)
+3. **Add the image.** Put the **original** photograph in `assets/covers/` and set the `cover` property to `covers/<filename>`. The path is relative to `catalogue/assets/` — do **not** include `assets/` in the property. The site shows the full frame, uncropped, and there is no separate `photo` property or collection-photograph panel. Use a JPEG or WebP portrait image if possible; Hugo makes the responsive copies. Covers are local-only (ignored by Git); back them up. (The local editor and helper strip EXIF automatically. If you add a file by hand, strip metadata first — the camera originals stay in `MEDIA/`.)
 4. **Tag it.** Tags are nested keys in the `tags` property: `fandom/arknights`, `trait/glasses`, `theme/romance`, `format/b5`. Obsidian treats these as native nested tags; the site turns each one into a described, filterable page. Copy keys from [[Tag Workbook]]. Paper size lives in the Format group; all five demo records are `format/b5`. Use `content/r18` for adult content — it drives the 18+ badges, not a separate flag. Platform flags are only **Demo record** and **Hide from main catalogue** in the local editor.
 5. **Credit the author.** Add the printed name to the `authors` list, e.g. `Sarasenia`. That creates `/authors/sarasenia/` and links the name from every card and record page. Use the same spelling for all works by that author.
 6. **Write the note.** Anything under the frontmatter becomes the **Admin Review** section on the record page. Keep private information out — the note is published.
 7. **Preview.** From the repository root, run `hugo server --baseURL http://localhost:1313/` and open `http://localhost:1313/`.
-8. **Publish.** Commit the vault changes and push to `main`. See “Publishing” below.
+8. **Publish.** Run `./scripts/deploy-nfs.sh` from the repository root. See “Publishing” below.
 
 > [!warning] Three small rules
 > - Only the `tags` **property** counts for the site. A `#tag` typed in the body is just text.
@@ -77,10 +77,16 @@ The header’s sun/moon button switches the palette on every page. A reader’s 
 
 ## Publishing
 
-- **GitHub Pages** — the included workflow in `.github/workflows/deploy-pages.yml` builds and deploys on every push to `main`. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions** once.
-- **Cloudflare Pages** — connect the repository, use build command `./scripts/build.sh`, output directory `public`, and add `HUGO_VERSION=0.167.0` as an environment variable. `scripts/build.sh` automatically uses Cloudflare’s preview URL; set `SITE_URL` to your custom domain when you attach one.
+The site is a static folder built on this Mac and mirrored to **NearlyFreeSpeech.NET** over SSH with rsync. Once `.env.nfs` is configured (see [docs/DEPLOYING.md](../docs/DEPLOYING.md)):
 
-The build command runs `scripts/check_catalog.py` first, so a missing cover file, malformed tag, or reserved field stops a broken deploy before it happens.
+```bash
+./scripts/deploy-nfs.sh --dry-run
+./scripts/deploy-nfs.sh
+```
+
+The script runs `scripts/check_catalog.py` and the Hugo build first, so a missing cover file, malformed tag, or reserved field stops a broken deploy before it happens. It uploads `public/` to the NFS web root. Covers stay local and are uploaded as part of the built site; they are never committed to GitHub.
+
+Keep backups of the covers: `./scripts/backup-covers.sh` copies them to NFS protected storage. The old GitHub Pages workflow has been removed from the NFS migration branch; `main` still serves the legacy Pages site until cutover. See [docs/DEPLOYING.md](../docs/DEPLOYING.md) for the cutover checklist.
 
 ## Demo records
 
@@ -88,4 +94,4 @@ The five entries that shipped with this prototype have `sample: true`. They keep
 
 ## A note on privacy
 
-The age screen is a courtesy gate stored in the reader’s browser. It is not access control. Everything in this vault becomes a public file when the site is published, so never put private notes, addresses, purchase records, or unredacted EXIF data in it. All images in `assets/covers/` — including the five demo originals — are EXIF-stripped.
+The age screen is a courtesy gate stored in the reader’s browser. It is not access control. Everything in this vault becomes a public file when the site is published, so never put private notes, addresses, purchase records, or unredacted EXIF data in it. All images in `assets/covers/` — including the five demo originals — are EXIF-stripped. Those cover files are local-only and ignored by Git; keep a backup.

@@ -66,6 +66,8 @@ The conversion happens before the note is written. If image processing fails, no
 
 The demo records were migrated the same way: their five `MEDIA/` originals (which contain GPS data) were replaced by full-size, EXIF-stripped copies in `assets/covers/`. The originals stay gitignored and local.
 
+Cover files are **local-only**: `catalogue/assets/covers/` is ignored by Git. They are uploaded as part of `public/` by `scripts/deploy-nfs.sh`; use `scripts/backup-covers.sh` for offsite copies in NFS protected storage. A fresh clone starts without covers.
+
 ### Replacing or removing
 
 - Choosing a new image for an existing record overwrites `covers/<slug>.jpg` on save.
@@ -101,15 +103,15 @@ The UI changes these files:
 - `catalogue/assets/covers/<slug>.jpg` (when an image is uploaded)
 - `catalogue/data/taxonomy.yaml` (only when you use **+ New tag**)
 
-It does **not** run Git. Nothing is committed or pushed. Your changes stay in the working tree until you review and commit them.
+It does **not** run Git or deploy the site. Note/code changes stay in the working tree until you review and commit them; covers stay local (not tracked by Git). Publish with `./scripts/deploy-nfs.sh`. See [DEPLOYING.md](DEPLOYING.md).
 
 The editor keeps a few deliberate constraints:
 
 - **The file slug is fixed after creation.** It names the Markdown and cover files, not the public URL. Create a new record if you need a different one.
 - **One image per record.** The `cover` field is the original full-frame photograph.
 - **No authentication.** The server is loopback-only and checks Host/Origin plus a custom request header, so another website cannot silently write to it. Only run it on a computer you trust. Do not port-forward it or expose it through a tunnel.
-- **Deletion is permanent** in the working tree (aside from Git or your backups).
-- The editor is not a batch importer and does not upload files to a remote server.
+- **Deletion is permanent** in the working tree (aside from your backups). Covers are not in Git; keep `scripts/backup-covers.sh` copies or another backup.
+- The editor is local-only and does not upload files to NFS. Publishing is a separate, explicit `scripts/deploy-nfs.sh` run.
 
 ## Safety checks
 

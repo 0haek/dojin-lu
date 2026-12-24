@@ -16,5 +16,10 @@ catalogue/.obsidian/plugins/
 
 # Local environment
 .env
+.env.nfs
 .venv/
 __pycache__/
+
+# Catalogue media stays local and is deployed to NFS, never committed.
+catalogue/assets/covers/*
+!catalogue/assets/covers/.gitkeep
