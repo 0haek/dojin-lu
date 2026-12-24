@@ -21,6 +21,7 @@
     <div class="topbar__right">
       <a class="topbar__link" href="http://localhost:1313/" target="_blank" rel="noopener">Preview site ↗</a>
       <span class="local-badge">LOCAL ONLY · 127.0.0.1</span>
+      <button class="btn btn--small btn--primary btn--publish" type="button" id="publish-site" title="Validate, build, and publish the current site to Cloudflare"><span class="publish-long">Publish to Cloudflare</span><span class="publish-short">Publish</span></button>
     </div>
   </header>
 
@@ -305,6 +306,28 @@
         <button class="btn btn--primary" type="submit">Add tag</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog class="dialog publish-dialog" id="publish-dialog" aria-labelledby="publish-dialog-title" aria-describedby="publish-lede">
+    <div class="dialog__body">
+      <div class="dialog__head">
+        <div>
+          <p class="eyebrow">Cloudflare Workers</p>
+          <h2 id="publish-dialog-title">Publish site</h2>
+        </div>
+        <button class="icon-button" type="button" id="publish-close" aria-label="Close publish dialog" disabled>×</button>
+      </div>
+      <p class="publish-dialog__lede" id="publish-lede"></p>
+      <p class="publish-dialog__status" id="publish-status" role="status" aria-live="polite"></p>
+      <details class="publish-dialog__log" id="publish-log-details" hidden>
+        <summary>Deployment log</summary>
+        <pre id="publish-log"></pre>
+      </details>
+      <div class="dialog__actions">
+        <a class="btn" id="publish-view-site" href="https://catalog.dojinlu.workers.dev/" target="_blank" rel="noopener" hidden>Open live site ↗</a>
+        <button class="btn btn--primary" type="button" id="publish-done" disabled>Close</button>
+      </div>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

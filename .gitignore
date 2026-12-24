@@ -19,6 +19,7 @@ catalogue/.obsidian/plugins/
 .venv/
 __pycache__/
 .wrangler/
+.wrangler-home/
 
 # Catalogue media stays local and is deployed with the built site, never committed.
 catalogue/assets/covers/*

@@ -16,6 +16,7 @@ import base64
 import datetime as dt
 import json
 import mimetypes
+import os
 import re
 import shutil
 import subprocess
@@ -47,6 +48,10 @@ MAX_BODY = 60 * 1024 * 1024
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 API_HEADER = "X-Dojin-Admin"
+DEPLOY_SCRIPT = ROOT / "scripts" / "deploy-cloudflare.sh"
+PUBLISH_URL = "https://catalog.dojinlu.workers.dev/"
+DEPLOY_TIMEOUT = 300
+ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 SCALAR_ORDER = [
     "title",
@@ -65,6 +70,7 @@ SCALAR_ORDER = [
 ]
 LIST_FIELDS = {"authors", "tags"}
 WRITE_LOCK = threading.Lock()
+DEPLOY_LOCK = threading.Lock()
 
 
 class ApiError(Exception):
@@ -637,6 +643,64 @@ def add_tag(payload: dict) -> dict:
     return {"key": key, "label": label, "description": description, "group": key.split("/", 1)[0], "output": output}
 
 
+def _command_text(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return str(value)
+
+
+def deploy_site() -> dict:
+    """Validate, build, and publish the catalogue to Cloudflare Workers.
+
+    Publishing is local-only like the rest of the editor. It is serialized so
+    two clicks cannot upload overlapping builds, and it holds the vault write
+    lock so records cannot change while the snapshot is being built.
+    """
+    if not DEPLOY_LOCK.acquire(blocking=False):
+        raise ApiError(409, "A publish is already in progress. Wait for it to finish, then try again.")
+    try:
+        env = os.environ.copy()
+        env["SITE_URL"] = PUBLISH_URL.rstrip("/")
+        env["NO_COLOR"] = "1"
+        env["WRANGLER_SEND_METRICS"] = "false"
+        with WRITE_LOCK:
+            try:
+                result = subprocess.run(
+                    [str(DEPLOY_SCRIPT)],
+                    cwd=ROOT,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=DEPLOY_TIMEOUT,
+                )
+            except subprocess.TimeoutExpired as exc:
+                output = ANSI_ESCAPE.sub("", _command_text(exc.stdout) + _command_text(exc.stderr)).strip()
+                raise ApiError(
+                    504,
+                    f"Publishing timed out after {DEPLOY_TIMEOUT} seconds. Check your connection and try again.",
+                    output=output[-20000:],
+                ) from exc
+            except OSError as exc:
+                raise ApiError(500, f"Could not start the deploy script: {exc}") from exc
+        output = ANSI_ESCAPE.sub("", (result.stdout or "") + (result.stderr or "")).strip()
+        if result.returncode != 0:
+            lower = output.lower()
+            hint = ""
+            if "not authenticated" in lower or ("wrangler" in lower and "login" in lower):
+                hint = "Wrangler is not logged in. Run ./scripts/wrangler-login.sh once, then try Publish again. "
+            raise ApiError(502, hint + "Publish failed; the live site was not updated.", output=output[-20000:])
+        return {
+            "ok": True,
+            "url": PUBLISH_URL,
+            "publishedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
+            "output": output[-20000:],
+        }
+    finally:
+        DEPLOY_LOCK.release()
+
+
 # ---------------------------------------------------------------------------
 # HTTP server
 # ---------------------------------------------------------------------------
@@ -777,6 +841,10 @@ class AdminHandler(BaseHTTPRequestHandler):
             if path == "/api/check":
                 ok, output = run_checker()
                 self._send_json(200 if ok else 422, {"ok": ok, "output": output})
+                return
+            if path == "/api/deploy":
+                self._read_json()
+                self._send_json(200, deploy_site())
                 return
             self._send_error_json(404, "Not found.")
         except ApiError as error:

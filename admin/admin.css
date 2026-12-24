@@ -774,6 +774,13 @@ body.view-index .workspace {
   opacity: 0.55;
 }
 
+.btn--publish {
+  white-space: nowrap;
+}
+.publish-short {
+  display: none;
+}
+
 /* Notices and form structure
    ========================================================================== */
 
@@ -1230,6 +1237,9 @@ textarea {
 .dialog > form {
   padding: 22px 24px 20px;
 }
+.dialog__body {
+  padding: 22px 24px 20px;
+}
 .dialog__head {
   display: flex;
   align-items: flex-start;
@@ -1307,6 +1317,76 @@ textarea {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 18px;
+}
+
+/* Publish dialog
+   ========================================================================== */
+
+.publish-dialog {
+  width: min(100% - 28px, 680px);
+}
+.publish-dialog__lede {
+  margin: 4px 0 13px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.publish-dialog__status {
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.publish-dialog__status:empty {
+  display: none;
+}
+.publish-dialog__status.is-busy {
+  border-color: var(--line-strong);
+  background: var(--bg);
+}
+.publish-dialog__status.is-ok {
+  border-color: var(--notice-ok-border);
+  background: var(--notice-ok-bg);
+  color: var(--ink-soft);
+}
+.publish-dialog__status.is-error {
+  border-color: var(--notice-error-border);
+  background: var(--notice-error-bg);
+  color: var(--danger);
+}
+.publish-dialog__log {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg);
+}
+.publish-dialog__log summary {
+  cursor: pointer;
+  padding: 8px 10px;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.publish-dialog__log pre {
+  max-height: 250px;
+  margin: 0;
+  padding: 10px 11px;
+  border-top: 1px solid var(--line);
+  overflow: auto;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Toast
@@ -1403,8 +1483,16 @@ textarea {
     display: none;
   }
   .local-badge {
-    font-size: 9px;
-    padding: 2px 5px;
+    display: none;
+  }
+  .topbar__right {
+    gap: 9px;
+  }
+  .publish-long {
+    display: none;
+  }
+  .publish-short {
+    display: inline;
   }
   .workspace {
     padding: 14px 12px 34px;

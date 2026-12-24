@@ -38,8 +38,20 @@
   var tagSlug = $('#tag-slug');
   var tagLabel = $('#tag-label');
   var tagDescription = $('#tag-description');
+  var publishButton = $('#publish-site');
+  var publishDialog = $('#publish-dialog');
+  var publishTitle = $('#publish-dialog-title');
+  var publishLede = $('#publish-lede');
+  var publishStatus = $('#publish-status');
+  var publishLogDetails = $('#publish-log-details');
+  var publishLog = $('#publish-log');
+  var publishClose = $('#publish-close');
+  var publishDone = $('#publish-done');
+  var publishViewSite = $('#publish-view-site');
   var toastTimer = null;
   var quickAddBusy = false;
+  var publishing = false;
+  var PUBLISH_URL = 'https://catalog.dojinlu.workers.dev/';
   var TAG_GROUP_STORE = 'dojin-lu-admin:tag-group';
 
   var state = {
@@ -1093,20 +1105,20 @@
 
   function handleSave(event) {
     if (event) event.preventDefault();
-    if (state.saving) return;
+    if (state.saving) return Promise.resolve(false);
     clearNotice();
     var payload = collectRecord();
     if (state.mode === 'new' && !payload.slug) payload.slug = slugify(payload.title);
     var errors = validateRecord(payload);
     if (errors.length) {
       showNotice(errors.join('\n'));
-      return;
+      return Promise.resolve(false);
     }
     var wasNew = state.mode === 'new';
     setBusy(true);
     var path = wasNew ? '/api/records' : '/api/records/' + encodeURIComponent(state.slug);
     var method = wasNew ? 'POST' : 'PUT';
-    api(path, { method: method, json: payload })
+    return api(path, { method: method, json: payload })
       .then(function (result) {
         return api('/api/state').then(function (data) {
           applyState(data);
@@ -1117,8 +1129,10 @@
           }
         });
       })
+      .then(function () { return true; })
       .catch(function (error) {
         showNotice(formatError(error));
+        return false;
       })
       .finally(function () {
         setBusy(false);
@@ -1163,6 +1177,102 @@
     api('/api/check', { method: 'POST', json: {} })
       .then(function (result) { showNotice(result.output || 'Vault check passed.', 'ok'); })
       .catch(function (error) { showNotice(formatError(error)); });
+  }
+
+  // -------------------------------------------------------------------------
+  // Publishing to Cloudflare
+  // -------------------------------------------------------------------------
+
+  function setPublishStatus(message, kind) {
+    if (!publishStatus) return;
+    publishStatus.textContent = message;
+    publishStatus.className = 'publish-dialog__status' + (kind ? ' is-' + kind : '');
+  }
+
+  function setPublishBusy(busy) {
+    publishing = busy;
+    if (publishButton) {
+      publishButton.disabled = busy;
+      publishButton.setAttribute('aria-busy', busy ? 'true' : 'false');
+    }
+    if (publishDialog) publishDialog.setAttribute('aria-busy', busy ? 'true' : 'false');
+    if (publishClose) publishClose.disabled = busy;
+    if (publishDone) publishDone.disabled = busy;
+  }
+
+  function showPublishDialog() {
+    if (!publishDialog || publishDialog.open) return;
+    if (typeof publishDialog.showModal === 'function') publishDialog.showModal();
+    else publishDialog.setAttribute('open', '');
+  }
+
+  function closePublishDialog() {
+    if (!publishDialog || publishing) return;
+    if (typeof publishDialog.close === 'function') publishDialog.close();
+    else publishDialog.removeAttribute('open');
+  }
+
+  function startPublish() {
+    if (publishing || !publishDialog) return;
+    publishTitle.textContent = 'Publishing site';
+    publishLede.textContent = 'Validating the catalogue, building the site, and uploading it to Cloudflare.';
+    setPublishStatus('Publishing… This usually takes a few seconds.', 'busy');
+    publishLog.textContent = '';
+    publishLogDetails.hidden = true;
+    publishLogDetails.open = false;
+    publishViewSite.hidden = true;
+    publishDone.textContent = 'Close';
+    setPublishBusy(true);
+    showPublishDialog();
+    api('/api/deploy', { method: 'POST', json: {} })
+      .then(function (result) {
+        setPublishBusy(false);
+        publishTitle.textContent = 'Site published';
+        publishLede.textContent = 'The latest changes are live on Cloudflare.';
+        setPublishStatus('Published successfully to ' + (result.url || PUBLISH_URL), 'ok');
+        publishLog.textContent = result.output || '(no output)';
+        publishLogDetails.hidden = false;
+        publishLogDetails.open = false;
+        publishViewSite.href = result.url || PUBLISH_URL;
+        publishViewSite.hidden = false;
+        publishDone.textContent = 'Done';
+        toast('Site published to Cloudflare.');
+      })
+      .catch(function (error) {
+        setPublishBusy(false);
+        publishTitle.textContent = 'Publish failed';
+        publishLede.textContent = error && error.status === 409
+          ? 'Another publish is already running. Wait for it to finish, then try again.'
+          : 'The live site was not updated. Your local files are unchanged.';
+        setPublishStatus((error && error.message) || 'Publishing failed.', 'error');
+        var output = error && error.data && error.data.output ? error.data.output : '';
+        publishLog.textContent = output || ((error && error.message) || '');
+        publishLogDetails.hidden = false;
+        publishLogDetails.open = Boolean(output);
+        publishViewSite.hidden = true;
+        publishDone.textContent = 'Close';
+        toast('Publish failed — check the log.');
+      });
+  }
+
+  function handlePublish() {
+    if (publishing) return;
+    if (state.saving) {
+      toast('Wait for the current save to finish.');
+      return;
+    }
+    if (state.dirty) {
+      if (state.view !== 'editor') {
+        toast('Save your changes before publishing.');
+        return;
+      }
+      toast('Saving your changes before publishing…');
+      handleSave().then(function (saved) {
+        if (saved) startPublish();
+      });
+      return;
+    }
+    startPublish();
   }
 
   function submitTag(event) {
@@ -1423,6 +1533,19 @@
     tagDialog.addEventListener('click', function (event) {
       if (event.target === tagDialog) closeTagDialog();
     });
+
+    // Publish
+    if (publishButton) publishButton.addEventListener('click', handlePublish);
+    if (publishClose) publishClose.addEventListener('click', closePublishDialog);
+    if (publishDone) publishDone.addEventListener('click', closePublishDialog);
+    if (publishDialog) {
+      publishDialog.addEventListener('cancel', function (event) {
+        if (publishing) event.preventDefault();
+      });
+      publishDialog.addEventListener('click', function (event) {
+        if (event.target === publishDialog) closePublishDialog();
+      });
+    }
 
     // Images
     $('#image-choose').addEventListener('click', function () { fileInput.click(); });

@@ -39,7 +39,7 @@ Cover art is replaced with a neutral **Cover redacted** placeholder in these doc
 
 ## Quick start
 
-Requirements: **Hugo 0.167.0** (the version this was built and tested with) and **Python 3.10+** for the validation/helper scripts. Installing images through the local editor or `new_comic.py` also needs **ImageMagick** (`magick`) or **Pillow** so EXIF can be stripped. **Node.js/npx** is needed only for Wrangler when deploying. There is no Node build step and no theme to install.
+Requirements: **Hugo 0.167.0** (the version this was built and tested with) and **Python 3.10+** for the validation/helper scripts. Installing images through the local editor or `new_comic.py` also needs **ImageMagick** (`magick`) or **Pillow** so EXIF can be stripped. **Node.js/npx** is needed only for Wrangler when deploying; run `./scripts/wrangler-login.sh` once after cloning before the first publish. There is no Node build step and no theme to install.
 
 ```bash
 # preview at http://localhost:1313/
@@ -78,7 +78,9 @@ Open <http://127.0.0.1:8765/>. The editor opens on an **All records** table — 
 
 **Batch add images** on the landing page lets you select several cover files at once. Each file becomes a hidden draft record — title from the filename, the next numeric shelf location, the default Format tags (`format/doujinshi`, `format/b5`), and your uploaded image. No content note is assumed. Edit each draft's details and uncheck **Hide from main catalogue** when it is ready.
 
-The editor is loopback-only (`127.0.0.1`), refuses cross-origin writes, and is not part of the Hugo build or deployed site. Uploaded images keep their original dimensions and full frame; EXIF metadata is stripped using ImageMagick or Pillow. If neither is available, uploads are refused rather than saved with location metadata. Covers the editor writes stay in `catalogue/assets/covers/` and are never committed; deploy them with `scripts/deploy-cloudflare.sh` and keep your own backup. The complete guide is [docs/EDITOR.md](docs/EDITOR.md).
+The top-bar **Publish to Cloudflare** button validates the vault, builds the site, and uploads it to <https://catalog.dojinlu.workers.dev/> without leaving the editor. If the open record has unsaved changes, it saves them first. A dialog shows progress, the result, and the deployment log; the first publish needs the one-time Wrangler login. See [Publishing from the editor](docs/EDITOR.md#publishing-from-the-editor).
+
+The editor is loopback-only (`127.0.0.1`), refuses cross-origin writes, and is not part of the Hugo build or deployed site. Uploaded images keep their original dimensions and full frame; EXIF metadata is stripped using ImageMagick or Pillow. If neither is available, uploads are refused rather than saved with location metadata. Covers the editor writes stay in `catalogue/assets/covers/` and are never committed; publish them with the **Publish to Cloudflare** button or `scripts/deploy-cloudflare.sh` and keep your own backup. The complete guide is [docs/EDITOR.md](docs/EDITOR.md).
 
 ![Local editor — all records table](docs/screenshots/editor.jpg)
 
@@ -94,7 +96,7 @@ The Obsidian vault remains the source of truth for content.
    - Put the **original** image in `assets/covers/` and set `cover` to `covers/<filename>` (relative to `catalogue/assets/`, not including `assets/`). There is no separate photo property or collection-photo panel.
    - Write the note text below the frontmatter. That text becomes the **Admin Review** section on the site.
 4. Preview locally with `./scripts/dev.sh` if you want to check it before pushing.
-5. Build/preview locally, then run `./scripts/deploy-cloudflare.sh` to publish. Commit and push note/code changes if you keep a GitHub history — but never commit the cover images.
+5. Build/preview locally, then click **Publish to Cloudflare** in the local editor or run `./scripts/deploy-cloudflare.sh` to publish. Commit and push note/code changes if you keep a GitHub history — but never commit the cover images.
 
 ### Faster route for a new work
 
@@ -109,7 +111,7 @@ python3 scripts/new_comic.py "My New Comic" \
 
 That creates the note and copies the image into `assets/covers/` with EXIF stripped and the full frame kept. Then open the note in Obsidian or the local editor to add tags and the Admin Review text. Use `--help` for all flags and `--dry-run` to see what it would write.
 
-For source commits without a terminal, use **GitHub Desktop** (or the community Obsidian Git plugin). Deployment is the terminal command `./scripts/deploy-cloudflare.sh`. You do not need to touch `public/` — it is generated output and is ignored by Git.
+For source commits without a terminal, use **GitHub Desktop** (or the community Obsidian Git plugin). Deployment is the **Publish to Cloudflare** button in the local editor, or the terminal command `./scripts/deploy-cloudflare.sh`. You do not need to touch `public/` — it is generated output and is ignored by Git.
 
 > **Three things that trip people up**
 > - Only the `tags` **property** counts for the catalogue. A `#tag` typed into the note body is just text.
@@ -209,6 +211,7 @@ scripts/
 ├── admin.py                  loopback-only local editor server
 ├── build.sh                  validate, then build with the right base URL
 ├── deploy-cloudflare.sh      validate, build, and deploy to Cloudflare Workers
+├── wrangler-login.sh         one-time Cloudflare login for publishing
 └── dev.sh                    validate, then run the local Hugo server
 hugo.toml                     site settings (Obsidian path, labels, options)
 wrangler.jsonc                Cloudflare Worker config (static assets)
@@ -221,8 +224,8 @@ The about page and section descriptions are Markdown notes in the vault. The cat
 
 The live site is **<https://catalog.dojinlu.workers.dev/>**, served by a Cloudflare **Workers static-assets** Worker named `catalog` under the account's `dojinlu.workers.dev` subdomain. The former `www.dojinlu.workers.dev` address permanently redirects here. Cloudflare stores only the static build; the local editor and Hugo build never run there. There is no GitHub Pages deployment anymore.
 
-1. One-time Wrangler login (approve the Workers scopes): see [docs/DEPLOYING.md](docs/DEPLOYING.md).
-2. Run `./scripts/deploy-cloudflare.sh` to build for `SITE_URL=https://catalog.dojinlu.workers.dev` and deploy with Wrangler. `./scripts/deploy-cloudflare.sh --dry-run` validates without uploading.
+1. One-time Wrangler login: run `./scripts/wrangler-login.sh` and approve the Workers scopes. See [docs/DEPLOYING.md](docs/DEPLOYING.md).
+2. Publish from the local editor with **Publish to Cloudflare**, or run `./scripts/deploy-cloudflare.sh` to build for `SITE_URL=https://catalog.dojinlu.workers.dev` and deploy with Wrangler. `./scripts/deploy-cloudflare.sh --dry-run` validates without uploading.
 3. Commit and push only code/Markdown changes; covers stay local.
 
 [`wrangler.jsonc`](wrangler.jsonc) points Wrangler at `./public` with clean trailing-slash URLs, `404.html` handling, and `_headers`. Covers are ignored by Git and are not stored as originals in Cloudflare; keep your own backup of `catalogue/assets/covers/` and `MEDIA/`. Cover files were also removed from GitHub's reachable history, and the old GitHub Pages site has been unpublished. Full setup, URL, backup, and troubleshooting notes are in [docs/DEPLOYING.md](docs/DEPLOYING.md).

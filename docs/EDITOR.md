@@ -28,6 +28,7 @@ Requirements:
 
 - Python 3.10+ (standard library only — no `pip install`).
 - **ImageMagick** (`magick`) or **Pillow** for image uploads, so EXIF can be stripped. If neither is available, the editor refuses uploads with a clear error instead of saving location metadata.
+- **Node.js/npx** and a one-time `./scripts/wrangler-login.sh` only if you want to use **Publish to Cloudflare**.
 
 If you would rather not start a second terminal, the editor still saves to disk; reload the Hugo preview afterwards.
 
@@ -47,10 +48,24 @@ If you would rather not start a second terminal, the editor still saves to disk;
 - **Delete a record** with a confirmation. Its Markdown file is removed, its cover file is removed when no other note points at the same file, and you return to the table.
 - **Reload from disk** to pick up changes made in Obsidian or another editor.
 - **Run vault check** to run `scripts/check_catalog.py` on demand.
+- **Publish to Cloudflare** from the top bar, validate and build the current vault, then upload it to <https://catalog.dojinlu.workers.dev/>. The Publish dialog shows progress, the result, and the deployment log. If the open record has unsaved changes, Publish saves it first.
 
 ![Editing a record](screenshots/editor-record.jpg)
 
 ![Batch-added hidden draft records in the All records table](screenshots/editor-batch.jpg)
+
+## Publishing from the editor
+
+The **Publish to Cloudflare** button in the top bar is the one-click alternative to running `./scripts/deploy-cloudflare.sh`. It runs the vault check, builds Hugo for `https://catalog.dojinlu.workers.dev/`, and uploads the static site to the `catalog` Worker through Wrangler.
+
+- **First time:** run `./scripts/wrangler-login.sh` from the repository root and approve the Workers scopes in the browser. The credentials stay in the gitignored `.wrangler-home/` directory; nothing is added to Git. Pass `--device` to the login script if the browser callback cannot reach this computer.
+- **Unsaved edits:** clicking Publish while a record has unsaved changes saves the record first. If validation fails, publishing stops and the form shows the error. Record edits that saved stay saved even if the upload then fails.
+- **Progress and feedback:** a dialog shows publishing in progress. On success it links to the live site; on failure it expands the deployment log. Another publish cannot start while one is running, and the vault write lock is held while the build snapshot is taken.
+- **What it does not do:** Publish does not commit or push to Git; review and commit source changes separately. It uploads the public static build, not the editor or the original full-size source files.
+
+Publish is available while the local editor is running. You can always use `./scripts/deploy-cloudflare.sh` directly instead.
+
+![Publish dialog after a successful deployment](screenshots/editor-publish.jpg)
 
 ## Images
 
@@ -105,7 +120,7 @@ The UI changes these files:
 - `catalogue/assets/covers/<slug>.jpg` (when an image is uploaded)
 - `catalogue/data/taxonomy.yaml` (only when you use **+ New tag**)
 
-It does **not** run Git or deploy the site. Note/code changes stay in the working tree until you review and commit them; covers stay local (not tracked by Git). Publish with `./scripts/deploy-cloudflare.sh`. See [DEPLOYING.md](DEPLOYING.md).
+It does **not** run Git. Saving a record does not deploy the site; use **Publish to Cloudflare** (or `./scripts/deploy-cloudflare.sh`) when you are ready. Note/code changes stay in the working tree until you review and commit them; covers stay local (not tracked by Git). See [DEPLOYING.md](DEPLOYING.md).
 
 The editor keeps a few deliberate constraints:
 
@@ -113,13 +128,14 @@ The editor keeps a few deliberate constraints:
 - **One image per record.** The `cover` field is the original full-frame photograph.
 - **No authentication.** The server is loopback-only and checks Host/Origin plus a custom request header, so another website cannot silently write to it. Only run it on a computer you trust. Do not port-forward it or expose it through a tunnel.
 - **Deletion is permanent** in the working tree (aside from your backups). Covers are not in Git; keep your own backup of the originals.
-- The editor is local-only and does not upload files to Cloudflare. Publishing is a separate, explicit `scripts/deploy-cloudflare.sh` run.
+- The editor is local-only. The explicit **Publish to Cloudflare** button is its only publishing action; it calls the same local deploy script as the terminal, and the editor itself stays on `127.0.0.1`.
 
 ## Safety checks
 
 - Binds to `127.0.0.1` only; all files are served from the repository, and image paths are constrained to `catalogue/assets/`.
 - Mutating requests require the `X-Dojin-Admin: 1` header and a local Host/Origin. A cross-site page cannot read the API or make a simple form post.
-- No external scripts, fonts, analytics, or network requests are loaded by the editor.
+- The `/api/deploy` endpoint uses the same local Host/Origin/header checks, runs the repository's deploy script with the canonical site URL, serializes overlapping requests, and holds the vault write lock while building.
+- The editor page loads no external scripts, fonts, analytics, or third-party network requests. **Publish to Cloudflare** explicitly runs Wrangler against Cloudflare.
 - Image uploads cannot become arbitrary file writes: they are decoded, converted by ImageMagick/Pillow, and named from the validated slug.
 
 ## Troubleshooting
@@ -128,6 +144,9 @@ The editor keeps a few deliberate constraints:
 | --- | --- |
 | `Address already in use` | Use `--port 8787` (or stop the other process on 8765). |
 | `ImageMagick or Pillow is required…` | Install ImageMagick (`brew install imagemagick`) or Pillow and restart the editor. |
+| Publish says Wrangler is not logged in | Run `./scripts/wrangler-login.sh` in Terminal, approve the Workers scopes, then click Publish again. |
+| Publish fails on the vault check | Fix the fields listed in the deployment log. The live site was not updated; saved record edits remain on disk. |
+| Publish fails while uploading | Check your connection and Cloudflare login, then open **Deployment log** for the exact Wrangler error and try again. |
 | A save is rejected with `The vault check failed…` | The message lists the exact fields/files. Nothing was changed; fix the issue and save again. |
 | Tags or a record are missing | Press **Reload from disk**. If you edited a Markdown file with a YAML error, the record may not appear until it is fixed. |
 | Image is still shown in the public preview | The Hugo dev server may need a moment, or hard-reload the preview tab. The editor updates files; Hugo rebuilds from them. |

@@ -3,7 +3,7 @@
 This folder is the **Obsidian vault** and the only place catalogue content lives. Hugo reads it from here — you never need to copy notes into another CMS.
 
 > [!tip] The whole update loop
-> **Add a Markdown note in Obsidian → save → build locally → deploy with `./scripts/deploy-cloudflare.sh`.** Pushing to GitHub does not publish the site.
+> **Add a Markdown note in Obsidian → save → build locally → publish with the editor's Publish to Cloudflare button (or `./scripts/deploy-cloudflare.sh`).** Pushing to GitHub does not publish the site.
 
 > [!tip] Prefer a form?
 > Run `python3 scripts/admin.py` from the repository root and open <http://127.0.0.1:8765/>. It opens on a table of all records — click one to edit, or press **+ New record**. The local editor can create records, batch-add cover images as hidden drafts, upload the original image, choose tags, write the Admin Review, and save. It writes the same Markdown, is reachable only from this computer, and is never published.
@@ -17,7 +17,7 @@ This folder is the **Obsidian vault** and the only place catalogue content lives
 5. **Credit the author.** Add the printed name to the `authors` list, e.g. `Sarasenia`. That creates `/authors/sarasenia/` and links the name from every card and record page. Use the same spelling for all works by that author.
 6. **Write the note.** Anything under the frontmatter becomes the **Admin Review** section on the record page. Keep private information out — the note is published.
 7. **Preview.** From the repository root, run `hugo server --baseURL http://localhost:1313/` and open `http://localhost:1313/`.
-8. **Publish.** Run `./scripts/deploy-cloudflare.sh` from the repository root. See “Publishing” below.
+8. **Publish.** Click **Publish to Cloudflare** in the local editor, or run `./scripts/deploy-cloudflare.sh` from the repository root. See “Publishing” below.
 
 > [!warning] Three small rules
 > - Only the `tags` **property** counts for the site. A `#tag` typed in the body is just text.
@@ -77,7 +77,9 @@ The header’s sun/moon button switches the palette on every page. A reader’s 
 
 ## Publishing
 
-The site is a static folder built on this Mac and deployed to **Cloudflare Workers static assets** at <https://catalog.dojinlu.workers.dev/>. Once Wrangler is logged in (see [docs/DEPLOYING.md](../docs/DEPLOYING.md)):
+The site is a static folder built on this Mac and deployed to **Cloudflare Workers static assets** at <https://catalog.dojinlu.workers.dev/>. Once Wrangler is logged in (run `./scripts/wrangler-login.sh` once; see [docs/DEPLOYING.md](../docs/DEPLOYING.md)), the easiest publish is the **Publish to Cloudflare** button in the local editor. It saves any unsaved record, checks the vault, builds the site, uploads it through Wrangler, and opens a dialog with the result and deployment log.
+
+You can also publish from the repository root:
 
 ```bash
 ./scripts/deploy-cloudflare.sh --dry-run

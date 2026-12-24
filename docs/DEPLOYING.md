@@ -31,21 +31,22 @@ There is no GitHub Pages workflow anymore. **GitHub Pages is not used for this s
 
 ## One-time Wrangler login
 
-Wrangler keeps its own login, separate from the Cloudflare MCP connection used by DSH. From the repository root:
+Wrangler keeps its own login, separate from the Cloudflare MCP connection used by DSH. From the repository root, run the helper once:
 
 ```bash
-npx wrangler@4.177.0 whoami
-
-npx wrangler@4.177.0 login \
-  --scopes account:read \
-  --scopes user:read \
-  --scopes workers:write \
-  --scopes workers_scripts:write
+./scripts/wrangler-login.sh
 ```
 
-The login opens a browser on this computer. Approve the Workers scopes. If the login times out, run it again and approve it while the command is waiting.
+The login opens a browser on this computer. Approve the Workers scopes. If the login times out, run it again and approve it while the command is waiting. Pass `--device` if the browser callback cannot reach this computer.
 
-Alternatively, provide a Cloudflare API token with **Workers Scripts: Edit** clearance as `CLOUDFLARE_API_TOKEN`; do not commit tokens to this repository.
+The helper stores credentials in the gitignored `.wrangler-home/` directory, and `deploy-cloudflare.sh` uses the same project-local state. That is why a login done in Terminal also lets the local editor's **Publish to Cloudflare** button work without a separate login. To confirm the session:
+
+```bash
+WRANGLER_HOME="$PWD/.wrangler-home" XDG_CONFIG_HOME="$PWD/.wrangler-home/config" \
+  npx wrangler@4.177.0 whoami
+```
+
+Alternatively, provide a Cloudflare API token with **Workers Scripts: Edit** clearance as `CLOUDFLARE_API_TOKEN`; do not commit tokens to this repository. For the editor button, start the editor with that variable in its environment.
 
 ## Deploying
 
@@ -103,6 +104,18 @@ A history rewrite cannot guarantee that GitHub's internal storage has already ga
 
 The local editor stays on `127.0.0.1:8765`. It is not deployed to Cloudflare.
 
+### Publish from the local editor
+
+With the local editor running (`python3 scripts/admin.py`), use the **Publish to Cloudflare** button in its top bar. It runs the same `scripts/deploy-cloudflare.sh` flow as a terminal deploy: validate, build for `https://catalog.dojinlu.workers.dev/`, and upload through Wrangler.
+
+- If the open record has unsaved changes, the editor saves it first; a validation error stops the publish.
+- A dialog shows progress, the live URL on success, and the deployment log on failure.
+- Publish is serialized, and it holds the vault write lock while the build snapshot is taken.
+- It requires the one-time Wrangler login above. If Wrangler is not logged in, the dialog tells you to run `./scripts/wrangler-login.sh`.
+- It publishes only to Cloudflare; it does not commit or push to Git.
+
+See [EDITOR.md](EDITOR.md#publishing-from-the-editor) for the editor-side description.
+
 ## Optional custom domain
 
 The site currently uses the workers.dev address. To use a custom domain later, add the domain to Cloudflare and attach it as a Worker custom domain in the Cloudflare dashboard (or with Wrangler); then set `SITE_URL` to that domain and redeploy. No custom domain is configured now.
@@ -111,7 +124,8 @@ The site currently uses the workers.dev address. To use a custom domain later, a
 
 | Symptom | Check |
 | --- | --- |
-| Wrangler asks you to log in | Run the `wrangler login` command above and approve the Workers scopes. |
+| Wrangler asks you to log in | Run `./scripts/wrangler-login.sh` and approve the Workers scopes. |
+| The editor's Publish button says Wrangler is not logged in | Run `./scripts/wrangler-login.sh` in Terminal, then click Publish again. The editor's deploy uses the same project-local login. |
 | Wrangler login times out | Run it again and complete the browser prompt while it waits; make sure the browser is on the same computer. |
 | `Missing entry-point` or a config error | Keep `wrangler.jsonc` at the repository root; it deliberately has no `main` entry because this is an assets-only Worker. |
 | Build fails on a missing cover | Restore `catalogue/assets/covers/` from your backup; covers are local-only and required for a build. |
@@ -132,6 +146,7 @@ The site currently uses the workers.dev address. To use a custom domain later, a
 - [ ] CSS/JS load with long-lived cache headers; security headers are present.
 - [ ] `https://0haek.github.io/dojin-lu/` no longer serves the catalogue.
 - [ ] `git ls-files catalogue/assets/covers` shows only `.gitkeep`.
+- [ ] The editor's **Publish to Cloudflare** button reports success and links to the live site.
 
 ## Notes on adult content and hosting
 
