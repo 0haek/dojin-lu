@@ -85,7 +85,7 @@ This is the human-readable map of the vocabulary. The source of truth is [[data/
 | `format/fanbook` | Fanbook |
 | `format/b5` | B5 |
 
-## Tags worth adding as the catalogue grows
+## Tags worth adding as the catalog grows
 
 These are suggestions, not live tags. Add them to [[data/taxonomy.yaml]] when you first need one.
 

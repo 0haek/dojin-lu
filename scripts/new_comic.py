@@ -157,7 +157,7 @@ def main() -> int:
     parser.add_argument("--date", default=dt.date.today().isoformat(), help="Filed date, YYYY-MM-DD (default: today)")
     parser.add_argument("--all-ages", action="store_true", help="Remove content/r18 from the tags (all-ages record)")
     parser.add_argument("--sample", action="store_true", help="Mark as a demo record")
-    parser.add_argument("--hide", action="store_true", help="Hide from the main catalogue")
+    parser.add_argument("--hide", action="store_true", help="Hide from the main catalog")
     parser.add_argument("--force", action="store_true", help="Overwrite an existing note/image")
     parser.add_argument("--dry-run", action="store_true", help="Show what would be created without writing")
     args = parser.parse_args()

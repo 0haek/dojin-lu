@@ -9,7 +9,7 @@
   {{- with .Params.lede }}{{ $description = . }}{{ end -}}
   {{- if eq .Kind "term" -}}
     {{- if eq .Data.Plural "authors" -}}
-      {{- $description = printf "Works by %s in the %s catalogue." .Data.Term site.Title -}}
+      {{- $description = printf "Works by %s in the %s catalog." .Data.Term site.Title -}}
     {{- else -}}
       {{- with index hugo.Data.taxonomy.tags .Data.Term }}{{ $description = printf "%s — %s" .label .description }}{{ end -}}
     {{- end -}}
@@ -44,7 +44,7 @@
   <meta property="og:image" content="{{ "og-card.png" | absURL }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Dojin Lu — a doujin and fan-comic catalogue.">
+  <meta property="og:image:alt" content="Dojin Lu — a doujin and fan-comic catalog.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ $metaTitle }}">
   <meta name="twitter:description" content="{{ $description | plainify | htmlUnescape }}">

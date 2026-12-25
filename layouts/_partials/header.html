@@ -11,14 +11,14 @@
     </a>
 
     <nav class="main-nav" aria-label="Primary navigation">
-      <a href="{{ site.Home.RelPermalink }}"{{ if $catalogueActive }} aria-current="page"{{ end }}>Catalogue</a>
+      <a href="{{ site.Home.RelPermalink }}"{{ if $catalogueActive }} aria-current="page"{{ end }}>Catalog</a>
       <a href="{{ "tags/" | relURL }}"{{ if $tagsActive }} aria-current="page"{{ end }}>Tags</a>
       <a href="{{ "authors/" | relURL }}"{{ if $authorsActive }} aria-current="page"{{ end }}>Authors</a>
       <a href="{{ "about/" | relURL }}"{{ if $aboutActive }} aria-current="page"{{ end }}>About</a>
     </nav>
 
     <div class="header-actions">
-      <a class="header-search" href="{{ site.Home.RelPermalink }}#search" aria-label="Search the catalogue">
+      <a class="header-search" href="{{ site.Home.RelPermalink }}#search" aria-label="Search the catalog">
         {{ partial "icon.html" "search" }}
         <span>Search</span>
       </a>
@@ -32,7 +32,7 @@
           <span>Menu</span>
         </summary>
         <nav class="nav-drawer__panel" aria-label="Mobile navigation">
-          <a href="{{ site.Home.RelPermalink }}"{{ if $catalogueActive }} aria-current="page"{{ end }}>Catalogue</a>
+          <a href="{{ site.Home.RelPermalink }}"{{ if $catalogueActive }} aria-current="page"{{ end }}>Catalog</a>
           <a href="{{ "tags/" | relURL }}"{{ if $tagsActive }} aria-current="page"{{ end }}>Tags</a>
           <a href="{{ "authors/" | relURL }}"{{ if $authorsActive }} aria-current="page"{{ end }}>Authors</a>
           <a href="{{ "about/" | relURL }}"{{ if $aboutActive }} aria-current="page"{{ end }}>About</a>

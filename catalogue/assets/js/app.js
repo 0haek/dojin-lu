@@ -593,9 +593,31 @@
     });
   }
 
+  function setupSpoilers() {
+    function toggle(spoiler) {
+      var revealed = spoiler.classList.toggle('is-revealed');
+      spoiler.setAttribute('aria-expanded', revealed ? 'true' : 'false');
+      spoiler.setAttribute('title', revealed ? 'Hide spoiler' : 'Reveal spoiler');
+    }
+
+    document.addEventListener('click', function (event) {
+      var spoiler = event.target && event.target.closest ? event.target.closest('[data-spoiler]') : null;
+      if (spoiler) toggle(spoiler);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      var spoiler = event.target && event.target.closest ? event.target.closest('[data-spoiler]') : null;
+      if (!spoiler) return;
+      event.preventDefault();
+      toggle(spoiler);
+    });
+  }
+
   setupTheme();
   setupAgeGate();
   setupNavDrawer();
   setupArchive();
   setupTagAtlas();
+  setupSpoilers();
 })();

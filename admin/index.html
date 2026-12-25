@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dojin Lu — Local Editor</title>
   <link rel="stylesheet" href="/admin.css">
+  <script src="/vendor/marked.umd.js" defer></script>
+  <script src="/vendor/turndown.umd.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
 <body class="view-index">
@@ -15,10 +17,11 @@
       <img class="brand-image" src="/brand.png" width="34" height="34" alt="">
       <div>
         <div class="brand-name">Dojin Lu</div>
-        <div class="brand-sub">Local catalogue editor</div>
+        <div class="brand-sub">Local catalog editor</div>
       </div>
     </a>
     <div class="topbar__right">
+      <button class="topbar__link topbar-about" type="button" data-edit-about>Edit about</button>
       <a class="topbar__link" href="http://localhost:1313/" target="_blank" rel="noopener">Preview site ↗</a>
       <span class="local-badge">LOCAL ONLY · 127.0.0.1</span>
       <button class="btn btn--small btn--primary btn--publish" type="button" id="publish-site" title="Validate, build, and publish the current site to Cloudflare"><span class="publish-long">Publish to Cloudflare</span><span class="publish-short">Publish</span></button>
@@ -42,12 +45,13 @@
       </label>
       <p class="sidebar__count" id="record-count" aria-live="polite"></p>
 
-      <nav class="records-nav" aria-label="Catalogue records">
+      <nav class="records-nav" aria-label="Catalog records">
         <ul class="record-list" id="record-list"></ul>
       </nav>
       <p class="sidebar__empty" id="record-list-empty" hidden>No records match that search.</p>
 
       <div class="sidebar__foot">
+        <button class="link-button" type="button" data-edit-about>Edit about page</button>
         <button class="link-button" type="button" id="refresh-state">Reload from disk</button>
         <button class="link-button" type="button" id="validate-vault">Run vault check</button>
       </div>
@@ -78,7 +82,7 @@
 
         <div class="table-wrap">
           <table class="records-table">
-            <caption class="sr-only">All catalogue records, in shelf order</caption>
+            <caption class="sr-only">All catalog records, in shelf order</caption>
             <thead>
               <tr>
                 <th scope="col" class="col-preview">Preview</th>
@@ -212,9 +216,9 @@
                   </label>
                   <label class="checkbox-label" for="field-hidden">
                     <input id="field-hidden" type="checkbox">
-                    <span>Hide from main catalogue</span>
+                    <span>Hide from main catalog</span>
                   </label>
-                  <p class="hint">Platform settings only. Mark adult content with the <code>content/r18</code> tag; hidden entries stay editable here but do not appear in the main catalogue.</p>
+                  <p class="hint">Platform settings only. Mark adult content with the <code>content/r18</code> tag; hidden entries stay editable here but do not appear in the main catalog.</p>
                 </div>
               </div>
             </section>
@@ -253,11 +257,38 @@
               <div class="panel__head">
                 <div>
                   <h2 id="review-heading">Admin Review</h2>
-                  <p class="hint">Markdown is allowed. This text appears below the record details on the site.</p>
+                  <p class="hint">Use the toolbar for formatting and spoilers. This text appears below the record details on the site.</p>
                 </div>
               </div>
               <label class="sr-only" for="field-body">Admin Review text</label>
-              <textarea class="notes" id="field-body" rows="10" placeholder="What drew you to this copy, what you want to remember, or what still needs checking against the colophon."></textarea>
+              <div class="rte" data-rte>
+                <div class="rte__toolbar" role="toolbar" aria-label="Admin Review formatting">
+                  <span class="rte__group">
+                    <button class="rte__button" type="button" data-rte-command="bold" title="Bold (Ctrl/Cmd+B)" aria-label="Bold"><strong>B</strong></button>
+                    <button class="rte__button" type="button" data-rte-command="italic" title="Italic (Ctrl/Cmd+I)" aria-label="Italic"><em>I</em></button>
+                    <button class="rte__button" type="button" data-rte-command="strike" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
+                    <button class="rte__button" type="button" data-rte-command="code" title="Inline code" aria-label="Inline code">&lt;/&gt;</button>
+                  </span>
+                  <span class="rte__group">
+                    <button class="rte__button" type="button" data-rte-command="paragraph" title="Paragraph" aria-label="Paragraph">¶</button>
+                    <button class="rte__button" type="button" data-rte-command="h2" title="Heading 2" aria-label="Heading 2">H2</button>
+                    <button class="rte__button" type="button" data-rte-command="h3" title="Heading 3" aria-label="Heading 3">H3</button>
+                    <button class="rte__button" type="button" data-rte-command="blockquote" title="Blockquote" aria-label="Blockquote">“”</button>
+                  </span>
+                  <span class="rte__group">
+                    <button class="rte__button" type="button" data-rte-command="ul" title="Bulleted list" aria-label="Bulleted list">• List</button>
+                    <button class="rte__button" type="button" data-rte-command="ol" title="Numbered list" aria-label="Numbered list">1. List</button>
+                    <button class="rte__button" type="button" data-rte-command="link" title="Link" aria-label="Link">Link</button>
+                    <button class="rte__button rte__button--spoiler" type="button" data-rte-command="spoiler" title="Spoiler (click to reveal on the site)" aria-label="Spoiler">Spoiler</button>
+                  </span>
+                </div>
+                <div class="rte__surface prose" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Admin Review rich text" data-rte-surface data-placeholder="What drew you to this copy, what you want to remember, or what still needs checking against the colophon."></div>
+                <textarea class="notes rte__source" id="field-body" rows="10" hidden placeholder="What drew you to this copy, what you want to remember, or what still needs checking against the colophon."></textarea>
+                <div class="rte__foot">
+                  <p class="hint">Saved as Markdown. Use <strong>Spoiler</strong> around text that should stay hidden until clicked.</p>
+                  <button class="link-button" type="button" data-rte-action="source" aria-pressed="false">Markdown</button>
+                </div>
+              </div>
             </section>
           </div>
         </div>
@@ -266,6 +297,84 @@
           <button class="btn btn--primary" type="submit">Save changes</button>
         </div>
       </form>
+
+      <section class="about-view" id="about-view" hidden aria-labelledby="about-heading">
+        <div class="editor-nav">
+          <button class="back-link" type="button" id="about-back">← All records</button>
+        </div>
+        <form id="about-form" novalidate autocomplete="off">
+          <div class="editor-bar">
+            <div class="editor-bar__title">
+              <p class="eyebrow">Site page</p>
+              <h1 id="about-heading">About</h1>
+              <p class="editor-meta">content/about.md</p>
+            </div>
+            <div class="editor-bar__actions">
+              <a class="topbar__link about-preview-link" href="http://localhost:1313/about/" target="_blank" rel="noopener">View about preview ↗</a>
+              <span class="save-status" id="about-save-status" data-state="clean" aria-live="polite">All changes saved</span>
+              <button class="btn btn--primary" type="submit">Save about page</button>
+            </div>
+          </div>
+          <div class="notice" id="about-message" role="alert" hidden></div>
+          <section class="panel" aria-labelledby="about-details-heading">
+            <div class="panel__head">
+              <div>
+                <h2 id="about-details-heading">Page details</h2>
+                <p class="hint">The title is the page heading. The description sits beneath it and is used for the page metadata.</p>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field field--full">
+                <label for="about-title">Title</label>
+                <input id="about-title" type="text" required>
+              </div>
+              <div class="field field--full">
+                <label for="about-description">Description</label>
+                <input id="about-description" type="text">
+              </div>
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="about-content-heading">
+            <div class="panel__head">
+              <div>
+                <h2 id="about-content-heading">Page content</h2>
+                <p class="hint">Formatting, headings, lists, links, and spoilers work here too. The About page is published at <code>/about/</code>.</p>
+              </div>
+            </div>
+            <div class="rte" data-rte>
+              <div class="rte__toolbar" role="toolbar" aria-label="About page formatting">
+                <span class="rte__group">
+                  <button class="rte__button" type="button" data-rte-command="bold" title="Bold (Ctrl/Cmd+B)" aria-label="Bold"><strong>B</strong></button>
+                  <button class="rte__button" type="button" data-rte-command="italic" title="Italic (Ctrl/Cmd+I)" aria-label="Italic"><em>I</em></button>
+                  <button class="rte__button" type="button" data-rte-command="strike" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
+                  <button class="rte__button" type="button" data-rte-command="code" title="Inline code" aria-label="Inline code">&lt;/&gt;</button>
+                </span>
+                <span class="rte__group">
+                  <button class="rte__button" type="button" data-rte-command="paragraph" title="Paragraph" aria-label="Paragraph">¶</button>
+                  <button class="rte__button" type="button" data-rte-command="h2" title="Heading 2" aria-label="Heading 2">H2</button>
+                  <button class="rte__button" type="button" data-rte-command="h3" title="Heading 3" aria-label="Heading 3">H3</button>
+                  <button class="rte__button" type="button" data-rte-command="blockquote" title="Blockquote" aria-label="Blockquote">“”</button>
+                </span>
+                <span class="rte__group">
+                  <button class="rte__button" type="button" data-rte-command="ul" title="Bulleted list" aria-label="Bulleted list">• List</button>
+                  <button class="rte__button" type="button" data-rte-command="ol" title="Numbered list" aria-label="Numbered list">1. List</button>
+                  <button class="rte__button" type="button" data-rte-command="link" title="Link" aria-label="Link">Link</button>
+                  <button class="rte__button rte__button--spoiler" type="button" data-rte-command="spoiler" title="Spoiler (click to reveal on the site)" aria-label="Spoiler">Spoiler</button>
+                </span>
+              </div>
+              <div class="rte__surface prose" contenteditable="true" role="textbox" aria-multiline="true" aria-label="About page rich text" data-rte-surface data-placeholder="Write the About page content…"></div>
+              <textarea class="notes rte__source" id="about-body" rows="16" hidden placeholder="Write the About page content…"></textarea>
+              <div class="rte__foot">
+                <p class="hint">Saved as Markdown. Use <strong>Spoiler</strong> around text that should stay hidden until clicked.</p>
+                <button class="link-button" type="button" data-rte-action="source" aria-pressed="false">Markdown</button>
+              </div>
+            </div>
+          </section>
+          <div class="bottom-actions">
+            <button class="btn btn--primary" type="submit">Save about page</button>
+          </div>
+        </form>
+      </section>
     </main>
   </div>
 
@@ -278,7 +387,7 @@
         </div>
         <button class="icon-button" type="button" id="tag-close" aria-label="Close tag dialog">×</button>
       </div>
-      <p class="hint">New tags are added to <code>catalogue/data/taxonomy.yaml</code> and appear in the tag picker and on the site.</p>
+      <p class="hint">New tags are added to <code>data/taxonomy.yaml</code> and appear in the tag picker and on the site.</p>
       <div class="field-grid dialog__fields">
         <div class="field">
           <label for="tag-group">Group</label>

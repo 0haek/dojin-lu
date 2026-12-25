@@ -1,0 +1,2 @@
+{{- $text := .Inner | htmlEscape | safeHTML -}}
+<span class="spoiler" role="button" tabindex="0" aria-expanded="false" data-spoiler title="Reveal spoiler">{{ $text }}</span>

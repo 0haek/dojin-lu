@@ -6,7 +6,7 @@
 {{- $pages := sort .Pages "Params.shelf_location" "asc" -}}
 <div class="container page-container">
   <nav class="breadcrumbs" aria-label="Breadcrumb">
-    <a href="{{ site.Home.RelPermalink }}">Catalogue</a><span aria-hidden="true">/</span>
+    <a href="{{ site.Home.RelPermalink }}">Catalog</a><span aria-hidden="true">/</span>
     <a href="{{ "authors/" | relURL }}">Authors</a><span aria-hidden="true">/</span>
     <span aria-current="page">{{ $name }}</span>
   </nav>
@@ -15,7 +15,7 @@
     <div class="term-head__copy">
       <p class="eyebrow">Author</p>
       <h1>{{ $name }}</h1>
-      <p class="term-desc">{{ len $pages }} {{ if eq (len $pages) 1 }}work{{ else }}works{{ end }} by this author in the catalogue.</p>
+      <p class="term-desc">{{ len $pages }} {{ if eq (len $pages) 1 }}work{{ else }}works{{ end }} by this author in the catalog.</p>
     </div>
   </header>
 

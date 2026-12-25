@@ -1,22 +1,22 @@
-# Dojin Lu — a Hugo + Obsidian comic catalogue
+# Dojin Lu — a Hugo + Obsidian comic catalog
 
-![Dojin Lu catalogue](docs/screenshots/home.jpg)
+![Dojin Lu catalog](docs/screenshots/home.jpg)
 
-A static, faceted catalogue for a personal doujinshi and fan-comic collection. The library lives in a folder of Markdown notes you can open in Obsidian; Hugo turns that same folder into a fast static website. The front page is the catalogue itself: filters on the left, a dense cover grid on the right, no landing-page preamble.
+A static, faceted catalog for a personal doujinshi and fan-comic collection. The library lives in a folder of Markdown notes you can open in Obsidian; Hugo turns that same folder into a fast static website. The front page is the catalog itself: filters on the left, a dense cover grid on the right, no landing-page preamble.
 
-This repository contains a working prototype with five demo records based on the sample covers. All five are flagged as **demo records** in both the vault and the site. The unedited originals in `MEDIA/` stay local-only; the full-frame, EXIF-stripped working covers in `catalogue/assets/covers/` are also local-only (ignored by Git) and are deployed with the built site.
+This repository contains a working prototype with five records based on the sample covers. Four are flagged as **demo records** in both the vault and the site; `BATHORY` has been corrected and marked `sample: false`. The unedited originals in `MEDIA/` stay local-only; the full-frame, EXIF-stripped working covers in `catalogue/assets/covers/` are also local-only (ignored by Git) and are deployed with the built site.
 
 **Live site:** <https://catalog.dojinlu.workers.dev/> · **Repository:** <https://github.com/0haek/dojin-lu>
 
 ## What is already here
 
-- **Catalogue front page** with live search, a sticky facet rail, include/exclude logic, sort, grid/list views, empty state, and shareable URL state. `/comics/` renders the same catalogue as an alias for old links.
+- **Catalog front page** with live search, a sticky facet rail, include/exclude logic, sort, grid/list views, empty state, and shareable URL state. `/comics/` renders the same catalog as an alias for old links.
 - **Tag system** with `group/slug` namespaced tags, per-group colours, descriptions, a searchable tag index, individual tag pages, and co-occurrence counts for related tags.
 - **Author pages** at `/authors/` and `/authors/<slug>/`; author names on cards and records link to a page listing every work by that author.
-- **Comic records** with a full-frame original image, readable metadata, grouped tags, an **Admin Review** section, related records, and previous/next navigation. The image is the original photograph, not a cropped cover — and there is no separate photograph panel.
+- **Comic records** with a full-frame original image, readable metadata, grouped tags, a rich-text **Admin Review** section with click-to-reveal spoiler tags, related records, and previous/next navigation. The image is the original photograph, not a cropped cover — and there is no separate photograph panel.
 - **18+ age gate** stored in the browser, with a working no-JavaScript fallback for entering; a static site cannot enforce age verification server-side. The 18+ labels follow the `content/r18` content note — they are not a platform flag.
 - **Obsidian vault** in `catalogue/` with templates, property types, a vault guide, a tag workbook, and a paper-toned editor snippet.
-- **Local editor** on `127.0.0.1:8765` for adding records, batch-importing cover images, replacing original images, choosing tags, writing Admin Review notes, and editing every field without bouncing through Obsidian. It is loopback-only and not part of the published site.
+- **Local editor** on `127.0.0.1:8765` for adding records, batch-importing cover images, replacing original images, choosing tags, writing rich-text Admin Review notes with spoilers, editing the About page, and editing every record field without bouncing through Obsidian. It is loopback-only and not part of the published site.
 - **Zero-dependency helpers** for scaffolding notes, validating the vault, ingesting images at full frame with EXIF stripped (Pillow or ImageMagick required), and building.
 - **Deployment** to Cloudflare Workers static assets by local build + Wrangler; covers stay out of Git and no CI host is needed.
 - **No webfonts.** Text uses the operating system's standard sans-serif stack, with a system monospace stack for keys and small labels. No analytics, database, or client framework; the static site is served through Cloudflare's CDN.
@@ -27,15 +27,15 @@ This repository contains a working prototype with five demo records based on the
 
 Cover art is replaced with a neutral **Cover redacted** placeholder in these documentation screenshots.
 
-| Catalogue, filtered | Record |
+| Catalog, filtered | Record |
 | --- | --- |
-| ![Catalogue with filters](docs/screenshots/catalogue.jpg) | ![Comic record](docs/screenshots/detail.jpg) |
+| ![Catalog with filters](docs/screenshots/catalogue.jpg) | ![Comic record](docs/screenshots/detail.jpg) |
 | **Tags** | **Authors** |
 | ![Tags](docs/screenshots/tags.jpg) | ![Authors index](docs/screenshots/authors.jpg) |
-| **Mobile catalogue** | **Author page** |
-| ![Mobile catalogue](docs/screenshots/mobile-catalogue.jpg) | ![Author page](docs/screenshots/author.jpg) |
-| **Catalogue, dark mode** | **Record, dark mode** |
-| ![Catalogue in dark mode](docs/screenshots/dark-home.jpg) | ![Comic record in dark mode](docs/screenshots/dark-record.jpg) |
+| **Mobile catalog** | **Author page** |
+| ![Mobile catalog](docs/screenshots/mobile-catalogue.jpg) | ![Author page](docs/screenshots/author.jpg) |
+| **Catalog, dark mode** | **Record, dark mode** |
+| ![Catalog in dark mode](docs/screenshots/dark-home.jpg) | ![Comic record in dark mode](docs/screenshots/dark-record.jpg) |
 
 ## Quick start
 
@@ -58,7 +58,7 @@ The first visit shows the age screen; after accepting, that choice is stored onl
 
 If a tab still shows an older layout, hard-reload it once (`Cmd+Shift+R` / `Ctrl+Shift+R`). CSS and JavaScript URLs are fingerprinted so this should not persist. Do not open `public/index.html` straight from Finder — serve the site over HTTP with `./scripts/dev.sh` (or `hugo server`), otherwise root-relative links cannot resolve.
 
-## Updating the catalogue
+## Updating the catalog
 
 There are two ways in. Both write the same plain Markdown in `catalogue/`; nothing is stored in a database.
 
@@ -74,11 +74,15 @@ python3 scripts/admin.py
 ./scripts/dev.sh
 ```
 
-Open <http://127.0.0.1:8765/>. The editor opens on an **All records** table — a 3:4 preview thumbnail is the first column, followed by shelf location, title, authors, tags, and filed date. Search the table, press **+ New record**, or click any row to edit. The **Dojin Lu** mark at top left and **← All records** both return to the table. Inside a record, the left rail switches records. You can replace the original image (drag it onto the preview or use **Choose image…**), edit every field, write the Admin Review Markdown, and add tags by typing into **Add a tag**: existing labels or `group/slug` keys are matched, and anything unmatched becomes a new tag in the selected group. The **Flags** section is platform-only: **Demo record** and **Hide from main catalogue**. Saving runs the same validator as the build and rolls the note/image change back if the vault check fails. Deleting a record removes its note and image. **Reload from disk** picks up edits made elsewhere. The **File slug** names the Markdown/cover files; the read-only **Public URL** is generated from the title.
+Open <http://127.0.0.1:8765/>. The editor opens on an **All records** table — a 3:4 preview thumbnail is the first column, followed by shelf location, title, authors, tags, and filed date. Search the table, press **+ New record**, or click any row to edit. The **Dojin Lu** mark at top left and **← All records** both return to the table. Inside a record, the left rail switches records. You can replace the original image (drag it onto the preview or use **Choose image…**), edit every field, write the Admin Review in the rich text editor, and add tags by typing into **Add a tag**: existing labels or `group/slug` keys are matched, and anything unmatched becomes a new tag in the selected group. The **Flags** section is platform-only: **Demo record** and **Hide from main catalog**. Saving runs the same validator as the build and rolls the note/image change back if the vault check fails. Deleting a record removes its note and image. **Reload from disk** picks up edits made elsewhere. The **File slug** names the Markdown/cover files; the read-only **Public URL** is generated from the title.
 
-**Batch add images** on the landing page lets you select several cover files at once. Each file becomes a hidden draft record — title from the filename, the next numeric shelf location, the default Format tags (`format/doujinshi`, `format/b5`), and your uploaded image. No content note is assumed. Edit each draft's details and uncheck **Hide from main catalogue** when it is ready.
+**Batch add images** on the landing page lets you select several cover files at once. Each file becomes a hidden draft record — title from the filename, the next numeric shelf location, the default Format tags (`format/doujinshi`, `format/b5`), and your uploaded image. No content note is assumed. Edit each draft's details and uncheck **Hide from main catalog** when it is ready.
 
-The top-bar **Publish to Cloudflare** button validates the vault, builds the site, and uploads it to <https://catalog.dojinlu.workers.dev/> without leaving the editor. If the open record has unsaved changes, it saves them first. A dialog shows progress, the result, and the deployment log; the first publish needs the one-time Wrangler login. See [Publishing from the editor](docs/EDITOR.md#publishing-from-the-editor).
+**Edit about** (top bar or sidebar) opens the About page's title, description, and body in the editor. Its body uses the same rich-text toolbar; saving writes `catalogue/content/about.md`.
+
+The Admin Review and About body use a visual editor with **bold**, *italic*, strikethrough, inline code, headings, blockquotes, lists, links, and **Spoiler**. The **Markdown** toggle shows the underlying source. Spoilers are stored as the shortcode `{{< spoiler >}}…{{< /spoiler >}}` and appear on the public site as a hidden bar that reveals on click or Enter. The rich-text libraries are vendored under `admin/vendor/` (marked and Turndown, both MIT), so the editor still makes no external requests.
+
+The top-bar **Publish to Cloudflare** button validates the vault, builds the site, and uploads it to <https://catalog.dojinlu.workers.dev/> without leaving the editor. If the open record or About page has unsaved changes, it saves them first. A dialog shows progress, the result, and the deployment log; the first publish needs the one-time Wrangler login. See [Publishing from the editor](docs/EDITOR.md#publishing-from-the-editor).
 
 The editor is loopback-only (`127.0.0.1`), refuses cross-origin writes, and is not part of the Hugo build or deployed site. Uploaded images keep their original dimensions and full frame; EXIF metadata is stripped using ImageMagick or Pillow. If neither is available, uploads are refused rather than saved with location metadata. Covers the editor writes stay in `catalogue/assets/covers/` and are never committed; publish them with the **Publish to Cloudflare** button or `scripts/deploy-cloudflare.sh` and keep your own backup. The complete guide is [docs/EDITOR.md](docs/EDITOR.md).
 
@@ -94,7 +98,7 @@ The Obsidian vault remains the source of truth for content.
    - Name the file in lowercase-with-hyphens for tidy file names. The public URL is generated from the title — for example “My New Comic” becomes `/comics/my-new-comic/`. The editor shows it in the read-only **Public URL** field.
    - Fill in `title`, `date`, `authors`, and `tags`.
    - Put the **original** image in `assets/covers/` and set `cover` to `covers/<filename>` (relative to `catalogue/assets/`, not including `assets/`). There is no separate photo property or collection-photo panel.
-   - Write the note text below the frontmatter. That text becomes the **Admin Review** section on the site.
+   - Write the note text below the frontmatter. That text becomes the **Admin Review** section on the site. Standard Markdown works; `{{< spoiler >}}…{{< /spoiler >}}` hides text until clicked (the local editor's **Spoiler** button inserts it).
 4. Preview locally with `./scripts/dev.sh` if you want to check it before pushing.
 5. Build/preview locally, then click **Publish to Cloudflare** in the local editor or run `./scripts/deploy-cloudflare.sh` to publish. Commit and push note/code changes if you keep a GitHub history — but never commit the cover images.
 
@@ -114,7 +118,7 @@ That creates the note and copies the image into `assets/covers/` with EXIF strip
 For source commits without a terminal, use **GitHub Desktop** (or the community Obsidian Git plugin). Deployment is the **Publish to Cloudflare** button in the local editor, or the terminal command `./scripts/deploy-cloudflare.sh`. You do not need to touch `public/` — it is generated output and is ignored by Git.
 
 > **Three things that trip people up**
-> - Only the `tags` **property** counts for the catalogue. A `#tag` typed into the note body is just text.
+> - Only the `tags` **property** counts for the catalog. A `#tag` typed into the note body is just text.
 > - Do **not** create a `published:` field: Hugo reserves it and silently treats the page as a draft. `date` is the day you filed the record.
 > - A tag key is `group/slug` — lowercase, hyphens instead of spaces, one slash. Keep slugs stable; they are in the URL.
 
@@ -127,25 +131,25 @@ Everything is plain YAML frontmatter. Blank is a valid value: the site prints �
 | Property | Required | Purpose |
 | --- | --- | --- |
 | `title` | yes | Display title and page title. |
-| `date` | yes | Filed/catalogued date, `YYYY-MM-DD`. Used for “Newest filed”. |
+| `date` | yes | Filed date, `YYYY-MM-DD`. Used for “Newest filed”. |
 | `tags` | yes | List of `group/slug` keys. |
 | `authors` | recommended | List of artists, circles, or credits as printed. Each name gets an author page. |
 | `cover` | recommended | Full-frame image path relative to `catalogue/assets/`, e.g. `covers/my-cover.jpg`. Displayed uncropped; EXIF is stripped on ingest. Cover files are local-only and ignored by Git. |
 | `series`, `series_index` | no | Series name and position. |
 | `pages`, `language` | no | Physical-copy details. |
 | `acquired_from` | no | Where the copy came from (shop, event, gift, etc.). Blank shows “Not recorded”. |
-| `shelf_location` | no | Where the physical copy lives on the shelf (`001`–`005` for now). Shown in the record facts and editor; hidden from catalogue thumbnails. Also the default sort order. |
+| `shelf_location` | no | Where the physical copy lives on the shelf (`001`–`005` for now). Shown in the record facts and editor; hidden from catalog thumbnails. Also the default sort order. |
 | `sample` | no | `true` adds the “Demo record” notices. Remove or set false for real entries. |
-| `hidden` | no | `true` excludes the record from the main catalogue listing. Direct record URLs remain reachable. |
+| `hidden` | no | `true` excludes the record from the main catalog listing. Direct record URLs remain reachable. |
 | `body` | no | Markdown below the frontmatter becomes the Admin Review section. |
 
-Records are ordered by `shelf_location` by default (**Shelf order**); the other sort options are title, author, and filed date. `content/r18` drives the 18+ badges on catalogue cards and the adult-only cover caption on record pages; records without that tag have no caption. There is no separate adult flag. Flags are platform-only: `sample` (demo data) and `hidden` (exclude from the main catalogue). There are no catalog-ID, shelf-weight, release-date, reading-status, condition, rating, or summary fields.
+Records are ordered by `shelf_location` by default (**Shelf order**); the other sort options are title, author, and filed date. `content/r18` drives the 18+ badges on catalog cards and the adult-only cover caption on record pages; records without that tag have no caption. There is no separate adult flag. Flags are platform-only: `sample` (demo data) and `hidden` (exclude from the main catalog). There are no catalog-ID, shelf-weight, release-date, reading-status, condition, rating, or summary fields.
 
 The label **File slug** in the editor refers to the Markdown/cover filename only. Hugo builds the public URL from the title (`/comics/<title-slug>/`); the editor displays that computed path separately under **Public URL**.
 
 ## How the tags work
 
-The current vocabulary has **44 described tags across six groups** (43 are used by the five demo records; `content/r15` is currently unused):
+The current vocabulary has **44 described tags across six groups** (43 are used by the five records; `content/r15` is currently unused):
 
 | Group | Count | Examples |
 | --- | ---: | --- |
@@ -156,11 +160,11 @@ The current vocabulary has **44 described tags across six groups** (43 are used 
 | `content` | 5 | `content/r18`, `content/hetero`, `content/solo-female`, `content/r15` |
 | `format` | 5 | `format/doujinshi`, `format/fanbook`, `format/series`, `format/b5` |
 
-Paper size is tracked as a Format tag. **B5** is `format/b5`; all five demo records carry it. Add other sizes to the same group when needed.
+Paper size is tracked as a Format tag. **B5** is `format/b5`; all five records carry it. Add other sizes to the same group when needed.
 
 `content/r18` is the adult-content note: it controls the 18+ badges and the **Adult · 18+** cover caption on record pages. Records without it show no caption. Platform flags (`sample`, `hidden`) do not change content classification.
 
-On the catalogue page:
+On the catalog page:
 
 - tags **within the same group** combine with **OR** (Arknights *or* Love and Deepspace);
 - **different groups** combine with **AND** (Arknights *and* Fantasy);
@@ -180,7 +184,7 @@ authors:
   - "Sarasenia"
 ```
 
-That creates `/authors/sarasenia/`, containing every catalogue record whose `authors` list includes “Sarasenia”. The index at `/authors/` lists all authors and their work counts. Author names on cover cards and record pages link there. For multiple credits on one work, add more list items and repeat `--author` in the helper.
+That creates `/authors/sarasenia/`, containing every catalog record whose `authors` list includes “Sarasenia”. The index at `/authors/` lists all authors and their work counts. Author names on cover cards and record pages link there. For multiple credits on one work, add more list items and repeat `--author` in the helper.
 
 ## Project map
 
@@ -193,7 +197,7 @@ catalogue/                    Obsidian vault + Hugo source for content
 ├── content/
 │   ├── _index.md             site description for the home page
 │   ├── about.md              public-facing About page
-│   ├── comics/               5 demo records + catalogue-alias intro
+│   ├── comics/               5 records + catalog alias intro
 │   ├── tags/_index.md        Tags page description
 │   └── authors/_index.md     Authors page description
 ├── data/taxonomy.yaml        groups, labels, descriptions
@@ -218,7 +222,7 @@ wrangler.jsonc                Cloudflare Worker config (static assets)
 MEDIA/                        original camera samples, local only (ignored by Git)
 ```
 
-The about page and section descriptions are Markdown notes in the vault. The catalogue interface lives in `layouts/_partials/catalog-browser.html`; its labels and controls are in the templates.
+The about page and section descriptions are Markdown notes in the vault. The catalog interface lives in `layouts/_partials/catalog-browser.html`; its labels and controls are in the templates.
 
 ## Deployment
 
@@ -234,14 +238,14 @@ The live site is **<https://catalog.dojinlu.workers.dev/>**, served by a Cloudfl
 
 - **Pick the real name.** “Dojin Lu” is the working name from the folder. Change `title`, `description`, `tagline`, `author`, and the footer wording in `hugo.toml`; update the brand text in `layouts/_partials/header.html` and `layouts/_partials/footer.html`. The header icon is the supplied image (`static/apple-touch-icon.png`); the share card has its own `DL` mark.
 - **Refresh the share card.** `static/og-card.png` is a static 1200×630 image. Replace it with any image of the same size (and filename) when your name or branding changes.
-- **Replace or complete the five demo records** and set `sample: false` in each, or delete them and their covers. The tag vocabulary is a light demo set drawn from the covers plus a couple of creator/fandom lookups — not a deep bibliographic backfill. Treat creator credits and the partly obscured `BATORY` title as provisional and check colophons. The `Good Teacher 4` creator “Nodo” is from public listings rather than the photographed cover.
-- **Review the content and legal position.** The sample covers belong to their respective creators. No downloads are hosted; the site is a catalogue with commentary. Decide whether a license and a takedown/contact route suit your public instance. No licence has been chosen for this code.
+- **Replace or complete the four demo records** and set `sample: false` in each, or delete them and their covers. `BATHORY` is already marked non-demo. The tag vocabulary is a light demo set drawn from the covers plus a couple of creator/fandom lookups — not a deep bibliographic backfill. Treat creator credits and the partly obscured `BATHORY` title as provisional and check colophons. The `Good Teacher 4` creator “Nodo” is from public listings rather than the photographed cover.
+- **Review the content and legal position.** The sample covers belong to their respective creators. No downloads are hosted; the site is a catalog with commentary. Decide whether a license and a takedown/contact route suit your public instance. No licence has been chosen for this code.
 - **Remember the gate is not security.** Everything in the published site can be read by anyone with its URL.
 - **Keep private information out of the vault.** Anything written in a note is published. Images copied by the local editor or `new_comic.py` are converted and stripped of EXIF (Pillow or ImageMagick is required); the demo cover images were processed the same way from the camera originals. Both the camera originals in `MEDIA/` and the working covers in `catalogue/assets/covers/` are excluded from Git via `.gitignore` and must be backed up separately. Cloudflare's public site contains only the generated cover sizes, not your full-size originals.
 
 ## Prototype notes and limits
 
-- The five records are **demo data**; all use `sample: true`.
+- Four of the five records are **demo data** (`sample: true`); `BATHORY` is marked `sample: false`.
 - Search and facets are client-side over the rendered cards. That stays smooth for a personal shelf of a few hundred works. For a very large collection, move the same `data-*` contract to a JSON search index or add server-side pagination.
 - The age gate is enforced visually and by localStorage only. It is not suitable as a compliance or access-control mechanism.
 - The browser editor is local-only and writes straight to the vault; the public site has no write API and stays static. Obsidian/Markdown + Git remain the source of truth. There is no PDF/archive reader and no file downloads.
@@ -251,6 +255,7 @@ The live site is **<https://catalog.dojinlu.workers.dev/>**, served by a Cloudfl
 ## Credits and licences
 
 - Built with [Hugo](https://gohugo.io/) and [Obsidian](https://obsidian.md/).
+- Local editor rich text uses [marked](https://marked.js.org/) (MIT) and [Turndown](https://github.com/mixmark-io/turndown) (MIT); browser builds and licenses are vendored under `admin/vendor/`.
 - Typography: the operating system’s standard sans-serif and monospace stacks; no webfonts are loaded.
 - Interface copy, layout, and code were created for this prototype.
 - Sample cover art and characters remain the property of their respective creators.

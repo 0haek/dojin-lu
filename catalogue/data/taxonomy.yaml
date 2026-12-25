@@ -1,4 +1,4 @@
-# The catalogue's controlled vocabulary.
+# The catalog's controlled vocabulary.
 #
 # Groups control the filter rail, the colours used for tag chips, and the order
 # of the tag atlas. Add a group here, then add tags using the "group/slug"

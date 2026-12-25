@@ -1,4 +1,4 @@
 ---
 title: "Tags"
-description: "Browse the catalogue's tags by group, with descriptions and work counts."
+description: "Browse the catalog's tags by group, with descriptions and work counts."
 ---

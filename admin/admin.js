@@ -48,6 +48,15 @@
   var publishClose = $('#publish-close');
   var publishDone = $('#publish-done');
   var publishViewSite = $('#publish-view-site');
+  var aboutView = $('#about-view');
+  var aboutForm = $('#about-form');
+  var aboutBack = $('#about-back');
+  var aboutTitle = $('#about-title');
+  var aboutDescription = $('#about-description');
+  var aboutBody = $('#about-body');
+  var aboutSaveStatus = $('#about-save-status');
+  var aboutMessage = $('#about-message');
+  var richEditors = [];
   var toastTimer = null;
   var quickAddBusy = false;
   var publishing = false;
@@ -72,7 +81,10 @@
     removeImage: false,
     previewUrl: '',
     slugTouched: false,
-    search: ''
+    search: '',
+    about: null,
+    aboutDirty: false,
+    aboutSaving: false
   };
 
   // -------------------------------------------------------------------------
@@ -106,6 +118,323 @@
     var text = error && error.message ? error.message : 'Something went wrong.';
     if (error && error.data && error.data.output) text += '\n\n' + error.data.output;
     return text;
+  }
+
+  // -------------------------------------------------------------------------
+  // Rich-text editor (Markdown backed)
+  // -------------------------------------------------------------------------
+
+  function escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function markdownToEditorHtml(markdown) {
+    var source = String(markdown || '');
+    var prepared = source.replace(/\{\{<\s*spoiler\s*>\}\}([\s\S]*?)\{\{<\s*\/spoiler\s*>\}\}/g, function (_, text) {
+      return '<span class="rte-spoiler">' + escapeHtml(text.trim()) + '</span>';
+    });
+    if (window.marked && typeof window.marked.parse === 'function') {
+      try {
+        return window.marked.parse(prepared, { gfm: true, breaks: false });
+      } catch (error) {
+        return '<p>' + escapeHtml(source).replace(/\n\n+/g, '</p><p>') + '</p>';
+      }
+    }
+    return '<p>' + escapeHtml(source).replace(/\n\n+/g, '</p><p>').replace(/\n/g, '<br>') + '</p>';
+  }
+
+  var turndownService = null;
+
+  function getTurndown() {
+    if (turndownService) return turndownService;
+    if (!window.TurndownService) return null;
+    var td = new window.TurndownService({
+      headingStyle: 'atx',
+      bulletListMarker: '-',
+      codeBlockStyle: 'fenced',
+      emDelimiter: '*',
+      strongDelimiter: '**',
+      linkStyle: 'inlined',
+      br: '  '
+    });
+    td.addRule('rteStrike', {
+      filter: ['del', 's', 'strike'],
+      replacement: function (content) { return '~~' + content + '~~'; }
+    });
+    td.addRule('rteSpoiler', {
+      filter: function (node) {
+        return node.nodeName === 'SPAN' && node.classList && node.classList.contains('rte-spoiler');
+      },
+      replacement: function (content, node) {
+        return '{{< spoiler >}}' + String(node.textContent || '').replace(/\s+/g, ' ').trim() + '{{< /spoiler >}}';
+      }
+    });
+    turndownService = td;
+    return td;
+  }
+
+  function editorHtmlToMarkdown(html) {
+    var td = getTurndown();
+    if (!td) return '';
+    var container = document.createElement('div');
+    container.innerHTML = html || '';
+    return td.turndown(container)
+      .replace(/\u00a0/g, ' ')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  function rteParts(root) {
+    if (!root) return null;
+    var surface = root.querySelector('[data-rte-surface]');
+    var source = root.querySelector('textarea');
+    if (!surface || !source) return null;
+    return { root: root, surface: surface, source: source };
+  }
+
+  function syncRichEditor(root) {
+    var parts = rteParts(root);
+    if (!parts || root.classList.contains('is-source')) return;
+    parts.source.value = editorHtmlToMarkdown(parts.surface.innerHTML);
+  }
+
+  function syncAllRichEditors() {
+    richEditors.forEach(function (root) { syncRichEditor(root); });
+  }
+
+  function renderRichEditor(sourceOrId) {
+    if (!window.marked || !window.TurndownService) return;
+    var source = typeof sourceOrId === 'string' ? document.getElementById(sourceOrId) : sourceOrId;
+    if (!source || !source.closest) return;
+    var root = source.closest('[data-rte]');
+    var parts = rteParts(root);
+    if (!parts) return;
+    root.classList.remove('is-source');
+    parts.surface.hidden = false;
+    parts.source.hidden = true;
+    parts.surface.innerHTML = markdownToEditorHtml(parts.source.value);
+    var toolbar = root.querySelector('.rte__toolbar');
+    if (toolbar) toolbar.hidden = false;
+    var button = root.querySelector('[data-rte-action="source"]');
+    if (button) {
+      button.textContent = 'Markdown';
+      button.setAttribute('aria-pressed', 'false');
+    }
+  }
+
+  function setRichSourceMode(root) {
+    var parts = rteParts(root);
+    if (!parts) return;
+    if (root.classList.contains('is-source')) {
+      renderRichEditor(parts.source);
+      parts.surface.focus();
+      return;
+    }
+    syncRichEditor(root);
+    root.classList.add('is-source');
+    parts.surface.hidden = true;
+    parts.source.hidden = false;
+    var toolbar = root.querySelector('.rte__toolbar');
+    if (toolbar) toolbar.hidden = true;
+    var button = root.querySelector('[data-rte-action="source"]');
+    if (button) {
+      button.textContent = 'Rich text';
+      button.setAttribute('aria-pressed', 'true');
+    }
+    parts.source.focus();
+  }
+
+  function selectionInRte(surface) {
+    var selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return null;
+    var range = selection.getRangeAt(0);
+    if (!surface.contains(range.commonAncestorContainer)) return null;
+    return { selection: selection, range: range };
+  }
+
+  function closestRteBlock(node, surface) {
+    var el = node && node.nodeType === 1 ? node : node && node.parentElement;
+    while (el && el !== surface) {
+      if (/^(P|H1|H2|H3|H4|LI|BLOCKQUOTE|PRE|DIV)$/.test(el.tagName)) return el;
+      el = el.parentElement;
+    }
+    return surface;
+  }
+
+  function wrapRteSelection(surface, tagName, className, placeholder) {
+    var picked = selectionInRte(surface);
+    if (!picked) return;
+    var range = picked.range;
+    var wrapper = document.createElement(tagName);
+    if (className) wrapper.className = className;
+    if (range.collapsed) {
+      wrapper.textContent = placeholder || '';
+      range.insertNode(wrapper);
+      var after = document.createTextNode('\u00a0');
+      wrapper.parentNode.insertBefore(after, wrapper.nextSibling);
+      var newRange = document.createRange();
+      newRange.selectNodeContents(wrapper);
+      picked.selection.removeAllRanges();
+      picked.selection.addRange(newRange);
+      return;
+    }
+    var startBlock = closestRteBlock(range.startContainer, surface);
+    var endBlock = closestRteBlock(range.endContainer, surface);
+    if (startBlock !== endBlock) {
+      toast('Select text within one paragraph to apply this format.');
+      return;
+    }
+    try {
+      var fragment = range.extractContents();
+      wrapper.appendChild(fragment);
+      range.insertNode(wrapper);
+      var wrappedRange = document.createRange();
+      wrappedRange.selectNodeContents(wrapper);
+      picked.selection.removeAllRanges();
+      picked.selection.addRange(wrappedRange);
+    } catch (error) {
+      toast('Could not apply that formatting to the selection.');
+    }
+  }
+
+  function insertRteLink(surface) {
+    var picked = selectionInRte(surface);
+    if (!picked) return;
+    var savedRange = picked.range.cloneRange();
+    var url = window.prompt('Link URL (https://…, mailto:, or a site path starting with /):', 'https://');
+    if (url === null) return;
+    url = url.trim();
+    if (!url) return;
+    if (!/^(https?:\/\/|mailto:|\/|#)/i.test(url)) {
+      toast('Use a full URL, mailto:, or a site path starting with / or #.');
+      return;
+    }
+    surface.focus();
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(savedRange);
+    if (!savedRange.collapsed) {
+      document.execCommand('createLink', false, url);
+      return;
+    }
+    var link = document.createElement('a');
+    link.href = url;
+    link.textContent = url;
+    savedRange.insertNode(link);
+    var after = document.createTextNode('\u00a0');
+    link.parentNode.insertBefore(after, link.nextSibling);
+    var newRange = document.createRange();
+    newRange.selectNodeContents(link);
+    selection.removeAllRanges();
+    selection.addRange(newRange);
+  }
+
+  function applyRteCommand(root, command) {
+    var parts = rteParts(root);
+    if (!parts) return;
+    var surface = parts.surface;
+    surface.focus();
+    try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (error) {}
+    switch (command) {
+      case 'bold':
+        document.execCommand('bold');
+        break;
+      case 'italic':
+        document.execCommand('italic');
+        break;
+      case 'strike':
+        document.execCommand('strikeThrough');
+        break;
+      case 'paragraph':
+        document.execCommand('formatBlock', false, 'p');
+        break;
+      case 'h2':
+        document.execCommand('formatBlock', false, 'h2');
+        break;
+      case 'h3':
+        document.execCommand('formatBlock', false, 'h3');
+        break;
+      case 'blockquote':
+        document.execCommand('formatBlock', false, 'blockquote');
+        break;
+      case 'ul':
+        document.execCommand('insertUnorderedList');
+        break;
+      case 'ol':
+        document.execCommand('insertOrderedList');
+        break;
+      case 'code':
+        wrapRteSelection(surface, 'code', '', 'code');
+        break;
+      case 'link':
+        insertRteLink(surface);
+        break;
+      case 'spoiler':
+        wrapRteSelection(surface, 'span', 'rte-spoiler', 'Spoiler text');
+        break;
+      default:
+        break;
+    }
+    syncRichEditor(root);
+    surface.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function initRichEditors() {
+    $$('[data-rte]').forEach(function (root) {
+      var parts = rteParts(root);
+      if (!parts) return;
+      if (!window.marked || !window.TurndownService) {
+        parts.surface.hidden = true;
+        parts.source.hidden = false;
+        var toolbar = root.querySelector('.rte__toolbar');
+        if (toolbar) toolbar.hidden = true;
+        var sourceButton = root.querySelector('[data-rte-action="source"]');
+        if (sourceButton) sourceButton.hidden = true;
+        return;
+      }
+      if (root.dataset.rteReady === '1') return;
+      root.dataset.rteReady = '1';
+      richEditors.push(root);
+      renderRichEditor(parts.source);
+
+      parts.surface.addEventListener('input', function () { syncRichEditor(root); });
+      parts.surface.addEventListener('focus', function () {
+        try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (error) {}
+      });
+      parts.surface.addEventListener('paste', function (event) {
+        if (!event.clipboardData) return;
+        var text = event.clipboardData.getData('text/plain');
+        if (!text) return;
+        event.preventDefault();
+        document.execCommand('insertText', false, text);
+        syncRichEditor(root);
+      });
+
+      var toolbar = root.querySelector('.rte__toolbar');
+      if (toolbar) {
+        toolbar.addEventListener('mousedown', function (event) {
+          if (event.target.closest && event.target.closest('button')) event.preventDefault();
+        });
+      }
+      root.addEventListener('click', function (event) {
+        var commandButton = event.target.closest ? event.target.closest('[data-rte-command]') : null;
+        if (commandButton && root.contains(commandButton)) {
+          event.preventDefault();
+          applyRteCommand(root, commandButton.dataset.rteCommand);
+          return;
+        }
+        var sourceButton = event.target.closest ? event.target.closest('[data-rte-action="source"]') : null;
+        if (sourceButton && root.contains(sourceButton)) {
+          event.preventDefault();
+          setRichSourceMode(root);
+        }
+      });
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -226,6 +555,7 @@
 
   function applyState(data) {
     state.records = data.records || [];
+    state.about = data.about || state.about;
     state.groups = data.groups || [];
     state.authors = data.authors || [];
     state.defaults = data.defaults || {};
@@ -368,7 +698,7 @@
         var hiddenFlag = document.createElement('span');
         hiddenFlag.className = 'title-flag title-flag--hidden';
         hiddenFlag.textContent = 'Hidden';
-        hiddenFlag.title = 'Hidden from the main catalogue';
+        hiddenFlag.title = 'Hidden from the main catalog';
         sub.appendChild(hiddenFlag);
       }
       if (record.sample) {
@@ -456,22 +786,29 @@
     if (collectionView) collectionView.hidden = true;
     if (form) form.hidden = false;
     if (editorNav) editorNav.hidden = false;
+    if (aboutView) aboutView.hidden = true;
     jumpToTop();
   }
 
+  function hasUnsavedChanges() {
+    return (state.view === 'editor' && state.dirty) || (state.view === 'about' && state.aboutDirty);
+  }
+
   function showIndexView(force) {
-    if (!force && state.dirty && !window.confirm('You have unsaved changes. Discard them and return to all records?')) return false;
+    if (!force && hasUnsavedChanges() && !window.confirm('You have unsaved changes. Discard them and return to all records?')) return false;
     state.view = 'index';
     state.mode = 'index';
     state.slug = null;
     state.original = null;
     state.dirty = false;
+    state.aboutDirty = false;
     clearNotice();
     document.body.classList.remove('view-editor');
     document.body.classList.add('view-index');
     if (collectionView) collectionView.hidden = false;
     if (form) form.hidden = true;
     if (editorNav) editorNav.hidden = true;
+    if (aboutView) aboutView.hidden = true;
     renderRecordList();
     renderCollectionTable();
     try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (error) {}
@@ -482,6 +819,10 @@
   function handleHashChange() {
     var wanted = null;
     try { wanted = decodeURIComponent(window.location.hash.replace(/^#/, '')); } catch (error) {}
+    if (wanted === 'about') {
+      if (state.view !== 'about') openAboutView(state.view === 'index');
+      return;
+    }
     if (wanted) {
       var record = state.records.find(function (item) { return item.slug === wanted; });
       if (record && (state.view !== 'editor' || state.slug !== record.slug)) {
@@ -489,7 +830,129 @@
       }
       return;
     }
-    if (state.view === 'editor') showIndexView();
+    if (state.view === 'editor' || state.view === 'about') showIndexView();
+  }
+
+  // -------------------------------------------------------------------------
+  // About page
+  // -------------------------------------------------------------------------
+
+  function updateAboutStatus() {
+    if (!aboutSaveStatus) return;
+    if (state.aboutSaving) {
+      aboutSaveStatus.textContent = 'Saving…';
+      aboutSaveStatus.dataset.state = 'saving';
+    } else if (state.aboutDirty) {
+      aboutSaveStatus.textContent = 'Unsaved changes';
+      aboutSaveStatus.dataset.state = 'dirty';
+    } else {
+      aboutSaveStatus.textContent = 'All changes saved';
+      aboutSaveStatus.dataset.state = 'clean';
+    }
+  }
+
+  function setAboutDirty(dirty) {
+    state.aboutDirty = Boolean(dirty);
+    updateAboutStatus();
+  }
+
+  function setAboutSaving(busy) {
+    state.aboutSaving = Boolean(busy);
+    $$('#about-form button[type="submit"]').forEach(function (button) { button.disabled = Boolean(busy); });
+    updateAboutStatus();
+  }
+
+  function showAboutMessage(message, kind) {
+    if (!aboutMessage) return;
+    aboutMessage.textContent = message;
+    aboutMessage.className = 'notice' + (kind ? ' notice--' + kind : '');
+    aboutMessage.hidden = false;
+  }
+
+  function clearAboutMessage() {
+    if (!aboutMessage) return;
+    aboutMessage.hidden = true;
+    aboutMessage.textContent = '';
+  }
+
+  function populateAboutForm() {
+    var about = state.about || {};
+    aboutTitle.value = about.title || '';
+    aboutDescription.value = about.description || '';
+    aboutBody.value = about.body || '';
+    renderRichEditor(aboutBody);
+    clearAboutMessage();
+    updateAboutStatus();
+  }
+
+  function showAboutView() {
+    state.view = 'about';
+    state.mode = 'about';
+    state.slug = null;
+    state.original = null;
+    state.dirty = false;
+    clearNotice();
+    clearCollectionNotice();
+    if (collectionView) collectionView.hidden = true;
+    if (form) form.hidden = true;
+    if (editorNav) editorNav.hidden = true;
+    if (aboutView) aboutView.hidden = false;
+    document.body.classList.remove('view-index');
+    document.body.classList.add('view-editor');
+    renderRecordList();
+    jumpToTop();
+  }
+
+  function openAboutView(force) {
+    if (state.batching) return false;
+    if (state.view === 'about') return true;
+    if (!force && hasUnsavedChanges() && !window.confirm('You have unsaved changes. Discard them and edit the About page?')) return false;
+    if (!state.about) {
+      toast('The About page data is not loaded yet.');
+      return false;
+    }
+    state.aboutDirty = false;
+    state.aboutSaving = false;
+    showAboutView();
+    populateAboutForm();
+    try { history.replaceState(null, '', '#about'); } catch (error) {}
+    return true;
+  }
+
+  function collectAbout() {
+    syncAllRichEditors();
+    return {
+      title: aboutTitle.value.trim(),
+      description: aboutDescription.value.trim(),
+      body: aboutBody.value.replace(/\r\n/g, '\n')
+    };
+  }
+
+  function handleAboutSave(event) {
+    if (event) event.preventDefault();
+    if (state.aboutSaving) return Promise.resolve(false);
+    clearAboutMessage();
+    var payload = collectAbout();
+    if (!payload.title) {
+      showAboutMessage('Title is required.');
+      return Promise.resolve(false);
+    }
+    setAboutSaving(true);
+    return api('/api/about', { method: 'PUT', json: payload })
+      .then(function (result) {
+        state.about = result.about || payload;
+        state.aboutDirty = false;
+        populateAboutForm();
+        updateAboutStatus();
+        toast('About page saved.');
+        if (result.output && result.output.indexOf('WARN') !== -1) showAboutMessage(result.output, 'ok');
+        return true;
+      })
+      .catch(function (error) {
+        showAboutMessage(formatError(error));
+        return false;
+      })
+      .finally(function () { setAboutSaving(false); });
   }
 
   // -------------------------------------------------------------------------
@@ -558,6 +1021,7 @@
     field('field-hidden').checked = Boolean(record.hidden);
     field('field-sample').checked = Boolean(record.sample);
     field('field-body').value = record.body || '';
+    renderRichEditor('field-body');
   }
 
   function prepareNewRecord() {
@@ -613,9 +1077,10 @@
 
   function selectRecord(slug, force) {
     if (state.batching) return;
-    if (!force && state.dirty && !window.confirm('You have unsaved changes. Discard them and open another record?')) return;
+    if (!force && hasUnsavedChanges() && !window.confirm('You have unsaved changes. Discard them and open another record?')) return;
     var record = state.records.find(function (item) { return item.slug === slug; });
     if (!record) return;
+    state.aboutDirty = false;
     showEditorView();
     state.mode = 'edit';
     state.slug = slug;
@@ -631,7 +1096,8 @@
 
   function startNew(force) {
     if (state.batching) return;
-    if (!force && state.dirty && !window.confirm('You have unsaved changes. Discard them and start a new record?')) return;
+    if (!force && hasUnsavedChanges() && !window.confirm('You have unsaved changes. Discard them and start a new record?')) return;
+    state.aboutDirty = false;
     showEditorView();
     state.mode = 'new';
     state.slug = null;
@@ -1070,6 +1536,7 @@
   }
 
   function collectRecord() {
+    syncAllRichEditors();
     var authors = field('field-authors').value.split('\n').map(function (item) { return item.trim(); }).filter(Boolean);
     return {
       title: field('field-title').value.trim(),
@@ -1159,12 +1626,18 @@
   }
 
   function handleReload() {
-    if (state.dirty && !window.confirm('Discard unsaved changes and reload the records from disk?')) return;
+    if (hasUnsavedChanges() && !window.confirm('Discard unsaved changes and reload from disk?')) return;
     var wasSlug = state.mode === 'edit' ? state.slug : null;
     var wasIndex = state.view === 'index';
+    var wasAbout = state.view === 'about';
     api('/api/state').then(function (data) {
       applyState(data);
-      if (wasIndex) showIndexView(true);
+      if (wasAbout) {
+        state.aboutDirty = false;
+        showAboutView();
+        populateAboutForm();
+        updateAboutStatus();
+      } else if (wasIndex) showIndexView(true);
       else if (wasSlug && state.records.some(function (item) { return item.slug === wasSlug; })) selectRecord(wasSlug, true);
       else if (state.records.length) selectRecord(state.records[0].slug, true);
       else startNew(true);
@@ -1215,7 +1688,7 @@
   function startPublish() {
     if (publishing || !publishDialog) return;
     publishTitle.textContent = 'Publishing site';
-    publishLede.textContent = 'Validating the catalogue, building the site, and uploading it to Cloudflare.';
+    publishLede.textContent = 'Validating the catalog, building the site, and uploading it to Cloudflare.';
     setPublishStatus('Publishing… This usually takes a few seconds.', 'busy');
     publishLog.textContent = '';
     publishLogDetails.hidden = true;
@@ -1257,8 +1730,15 @@
 
   function handlePublish() {
     if (publishing) return;
-    if (state.saving) {
+    if (state.saving || state.aboutSaving) {
       toast('Wait for the current save to finish.');
+      return;
+    }
+    if (state.view === 'about' && state.aboutDirty) {
+      toast('Saving the About page before publishing…');
+      handleAboutSave().then(function (saved) {
+        if (saved) startPublish();
+      });
       return;
     }
     if (state.dirty) {
@@ -1483,6 +1963,18 @@
         showIndexView();
       });
     }
+    $$('[data-edit-about]').forEach(function (button) {
+      button.addEventListener('click', function (event) {
+        event.preventDefault();
+        openAboutView();
+      });
+    });
+    if (aboutBack) aboutBack.addEventListener('click', function () { showIndexView(); });
+    if (aboutForm) {
+      aboutForm.addEventListener('submit', handleAboutSave);
+      aboutForm.addEventListener('input', function () { setAboutDirty(true); });
+      aboutForm.addEventListener('change', function () { setAboutDirty(true); });
+    }
     if (batchAddImages && batchImageInput) {
       batchAddImages.addEventListener('click', function () {
         if (state.batching) return;
@@ -1582,7 +2074,7 @@
       }
     });
     window.addEventListener('beforeunload', function (event) {
-      if (!state.dirty) return;
+      if (!hasUnsavedChanges()) return;
       event.preventDefault();
       event.returnValue = '';
     });
@@ -1594,25 +2086,27 @@
   // -------------------------------------------------------------------------
 
   function boot() {
+    initRichEditors();
     bindEvents();
     api('/api/state').then(function (data) {
       applyState(data);
       var wanted = null;
       try { wanted = decodeURIComponent(window.location.hash.replace(/^#/, '')); } catch (error) {}
       var record = wanted ? state.records.find(function (item) { return item.slug === wanted; }) : null;
-      if (record) selectRecord(record.slug, true);
+      if (wanted === 'about') openAboutView(true);
+      else if (record) selectRecord(record.slug, true);
       else showIndexView(true);
     }).catch(function (error) {
-      showNotice('Could not load the catalogue: ' + formatError(error));
+      showNotice('Could not load the catalog: ' + formatError(error));
       if (recordList) recordList.replaceChildren();
-      if (collectionSummary) collectionSummary.textContent = 'Could not load the catalogue.';
+      if (collectionSummary) collectionSummary.textContent = 'Could not load the catalog.';
       if (collectionRows) {
         collectionRows.replaceChildren();
         var row = document.createElement('tr');
         var cell = document.createElement('td');
         cell.colSpan = 7;
         cell.className = 'table-empty';
-        cell.textContent = 'Could not load the catalogue: ' + formatError(error);
+        cell.textContent = 'Could not load the catalog: ' + formatError(error);
         row.appendChild(cell);
         collectionRows.appendChild(row);
       }

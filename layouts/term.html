@@ -27,7 +27,7 @@
 
 <div class="container page-container">
   <nav class="breadcrumbs" aria-label="Breadcrumb">
-    <a href="{{ site.Home.RelPermalink }}">Catalogue</a><span aria-hidden="true">/</span>
+    <a href="{{ site.Home.RelPermalink }}">Catalog</a><span aria-hidden="true">/</span>
     <a href="{{ "tags/" | relURL }}">Tags</a><span aria-hidden="true">/</span>
     <span aria-current="page">{{ $label }}</span>
   </nav>
@@ -39,7 +39,7 @@
       <p class="term-code">{{ $tag }}</p>
       {{- with $meta }}<p class="term-desc">{{ .description }}</p>{{ end }}
     </div>
-    <a class="btn btn--ink term-head__cta" href="{{ $archiveLink }}">Search in catalogue {{ partial "icon.html" "arrow-right" }}</a>
+    <a class="btn btn--ink term-head__cta" href="{{ $archiveLink }}">Search in catalog {{ partial "icon.html" "arrow-right" }}</a>
   </header>
 
   <div class="term-layout">

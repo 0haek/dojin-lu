@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local-only web editor for the Dojin Lu catalogue.
+"""Local-only web editor for the Dojin Lu catalog.
 
 Run from the repository root:
 
@@ -39,6 +39,7 @@ COMICS = VAULT / "content" / "comics"
 ASSETS = VAULT / "assets"
 TAXONOMY = VAULT / "data" / "taxonomy.yaml"
 TEMPLATE = VAULT / "Templates" / "Comic.md"
+ABOUT = VAULT / "content" / "about.md"
 ADMIN_DIR = ROOT / "admin"
 CHECKER = ROOT / "scripts" / "check_catalog.py"
 
@@ -234,6 +235,45 @@ def all_records() -> list[dict]:
     return records
 
 
+def read_about() -> dict:
+    """Read the About page frontmatter and body, keeping unknown frontmatter lines."""
+    try:
+        text = ABOUT.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ApiError(404, "The About page file could not be read.") from exc
+    fm_lines, body = split_note(text)
+    values = {"title": "", "description": ""}
+    extras: list[str] = []
+    for line in fm_lines:
+        match = re.match(r"^([A-Za-z0-9_]+):(?:\s*(.*))?$", line)
+        if match and match.group(1) in values:
+            values[match.group(1)] = unquote((match.group(2) or "").strip())
+        elif line.strip():
+            extras.append(line)
+    return {
+        "title": values["title"],
+        "description": values["description"],
+        "body": body,
+        "_extras": extras,
+    }
+
+
+def public_about() -> dict:
+    about = read_about()
+    return {"title": about["title"], "description": about["description"], "body": about["body"]}
+
+
+def serialise_about(about: dict) -> str:
+    lines = ["---", f"title: {q(about['title'])}", f"description: {q(about['description'])}"]
+    lines.extend(about.get("_extras", []))
+    lines.append("---")
+    text = "\n".join(lines) + "\n"
+    body = about.get("body", "").strip("\n")
+    if body:
+        text += "\n" + body + "\n"
+    return text
+
+
 def build_state() -> dict:
     records = all_records()
     groups, taxonomy_tags = read_taxonomy()
@@ -285,6 +325,7 @@ def build_state() -> dict:
     }
     return {
         "records": [public_record(record) for record in records],
+        "about": public_about(),
         "groups": groups,
         "authors": authors,
         "defaults": defaults,
@@ -643,6 +684,32 @@ def add_tag(payload: dict) -> dict:
     return {"key": key, "label": label, "description": description, "group": key.split("/", 1)[0], "output": output}
 
 
+def save_about(payload: dict) -> dict:
+    if not isinstance(payload, dict):
+        raise ApiError(400, "Expected a JSON object.")
+    title = validate_text(payload.get("title"), "About title", required=True)
+    description = validate_text(payload.get("description"), "About description")
+    body = payload.get("body", "")
+    if not isinstance(body, str):
+        raise ApiError(400, "About page content must be text.")
+    body = body.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+    existing = read_about()
+    about = {
+        "title": title,
+        "description": description,
+        "body": body,
+        "_extras": existing.get("_extras", []),
+    }
+    with WRITE_LOCK:
+        old_text = ABOUT.read_text(encoding="utf-8")
+        ABOUT.write_text(serialise_about(about), encoding="utf-8")
+        ok, output = run_checker()
+        if not ok:
+            ABOUT.write_text(old_text, encoding="utf-8")
+            raise ApiError(422, "The vault check failed, so the About page change was rolled back.", output=output)
+    return {"about": public_about(), "output": output}
+
+
 def _command_text(value: object) -> str:
     if value is None:
         return ""
@@ -652,7 +719,7 @@ def _command_text(value: object) -> str:
 
 
 def deploy_site() -> dict:
-    """Validate, build, and publish the catalogue to Cloudflare Workers.
+    """Validate, build, and publish the catalog to Cloudflare Workers.
 
     Publishing is local-only like the rest of the editor. It is serialized so
     two clicks cannot upload overlapping builds, and it holds the vault write
@@ -795,6 +862,13 @@ class AdminHandler(BaseHTTPRequestHandler):
         if path in {"/admin.css", "/admin.js"}:
             self._send_file(ADMIN_DIR / path.lstrip("/"))
             return
+        if path.startswith("/vendor/"):
+            name = path[len("/vendor/") :]
+            if name not in {"marked.umd.js", "turndown.umd.js"}:
+                self._send_error_json(404, "File not found.")
+                return
+            self._send_file(ADMIN_DIR / "vendor" / name, "text/javascript; charset=utf-8")
+            return
         if path == "/brand.png":
             self._send_file(ROOT / "static" / "apple-touch-icon.png")
             return
@@ -815,7 +889,7 @@ class AdminHandler(BaseHTTPRequestHandler):
             try:
                 self._send_json(200, build_state())
             except Exception as exc:  # keep the local app usable if a note is malformed
-                self._send_error_json(500, f"Could not read the catalogue: {exc}")
+                self._send_error_json(500, f"Could not read the catalog: {exc}")
             return
         if path == "/api/health":
             self._send_json(200, {"ok": True})
@@ -858,6 +932,9 @@ class AdminHandler(BaseHTTPRequestHandler):
         path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
         match = re.match(r"^/api/records/([^/]+)$", path)
         try:
+            if path == "/api/about":
+                self._send_json(200, save_about(self._read_json()))
+                return
             if not match:
                 self._send_error_json(404, "Not found.")
                 return
@@ -891,7 +968,7 @@ class AdminHandler(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run the local Dojin Lu catalogue editor.")
+    parser = argparse.ArgumentParser(description="Run the local Dojin Lu catalog editor.")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Local port (default: 8765)")
     parser.add_argument("--no-open", action="store_true", help="Do not open the browser automatically")
     args = parser.parse_args()

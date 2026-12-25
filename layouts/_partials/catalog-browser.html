@@ -7,7 +7,7 @@
 <div class="catalog-page" id="archive-app" data-total="{{ len $comics }}">
   <div class="container">
     <header class="catalog-head">
-      <h1>Catalogue</h1>
+      <h1>Catalog</h1>
       <p class="catalog-meta" aria-live="polite">
         <strong id="results-count">{{ len $comics }}</strong>
         <span id="results-word">{{ if eq (len $comics) 1 }}result{{ else }}results{{ end }}</span>
@@ -18,14 +18,14 @@
     </header>
 
     <div class="catalog-layout">
-      <aside class="filter-rail" id="filter-panel" aria-label="Filter the catalogue">
+      <aside class="filter-rail" id="filter-panel" aria-label="Filter the catalog">
         <div class="filter-rail__head">
           <h2 class="filter-rail__title">Filters</h2>
           <button type="button" class="icon-button" id="filters-close" aria-label="Close filters">{{ partial "icon.html" "close" }}</button>
         </div>
 
         <div class="filter-search">
-          <label class="sr-only" for="archive-search">Search the catalogue</label>
+          <label class="sr-only" for="archive-search">Search the catalog</label>
           {{ partial "icon.html" "search" }}
           <input id="archive-search" type="search" name="q" placeholder="Title, author, tag…" autocomplete="off" spellcheck="false">
           <kbd aria-hidden="true">/</kbd>

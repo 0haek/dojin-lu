@@ -25,11 +25,11 @@ enableEmoji = false
   comics = "/comics/:slug/"
 
 [params]
-  description = "Dojin Lu is a personal, hand-tagged catalogue of doujinshi and fan-made comics."
-  tagline = "A personal doujinshi catalogue"
+  description = "Dojin Lu is a personal, hand-tagged catalog of doujinshi and fan-made comics."
+  tagline = "A personal doujinshi catalog"
   author = "Dojin Lu"
   ageGateKey = "dojin-lu:age-ok:v1"
-  footerNote = "A private reading catalogue. No downloadable files are hosted here. Cover art and characters remain the property of their creators."
+  footerNote = "A private reading catalog. No downloadable files are hosted here. Cover art and characters remain the property of their creators."
 
 [markup.goldmark.renderer]
   unsafe = false

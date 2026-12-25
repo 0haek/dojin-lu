@@ -72,7 +72,7 @@ SITE_URL=https://catalog.dojinlu.workers.dev ./scripts/build.sh
 npx wrangler@4.177.0 deploy --config wrangler.jsonc
 ```
 
-Cloudflare's static-asset requests are free and unlimited on Workers, so this small catalogue fits comfortably on the Workers Free plan. See [Workers static assets pricing](https://developers.cloudflare.com/workers/static-assets/) for the current limits.
+Cloudflare's static-asset requests are free and unlimited on Workers, so this small catalog fits comfortably on the Workers Free plan. See [Workers static assets pricing](https://developers.cloudflare.com/workers/static-assets/) for the current limits.
 
 ## Covers and backups
 
@@ -90,16 +90,16 @@ The old NFS backup script and deploy scripts have been removed from the reposito
 
 - Cover images are no longer tracked in the repository; only `catalogue/assets/covers/.gitkeep` remains.
 - The old cover files were removed from the repository's reachable Git history with a history rewrite; `main` was force-pushed. The old GitHub Pages deployment was unpublished and its old Actions artifacts were removed.
-- The repository itself remains public and contains the code and Markdown catalogue metadata. GitHub's own content policies still apply to that content and to any new uploads. Do not add cover files back to Git.
+- The repository itself remains public and contains the code and Markdown catalog metadata. GitHub's own content policies still apply to that content and to any new uploads. Do not add cover files back to Git.
 - The old `https://0haek.github.io/dojin-lu/` address is retired. The canonical public address is `https://catalog.dojinlu.workers.dev/`.
 
 A history rewrite cannot guarantee that GitHub's internal storage has already garbage-collected every unreachable object. For maximum assurance, GitHub Support can purge old cached views/objects, or the repository can be recreated fresh from the current clean `main`.
 
 ## Updating content
 
-1. Edit the catalogue locally with the local editor or Obsidian; add covers locally under `catalogue/assets/covers/`.
+1. Edit the catalog locally with the local editor (records, the About page, rich-text Admin Review with spoilers) or Obsidian; add covers locally under `catalogue/assets/covers/`.
 2. Preview with `./scripts/dev.sh` and check changes.
-3. Build and publish with `./scripts/deploy-cloudflare.sh`.
+3. Click **Publish to Cloudflare** in the local editor, or build and publish with `./scripts/deploy-cloudflare.sh`.
 4. Commit and push only the Markdown/code changes — never the covers.
 
 The local editor stays on `127.0.0.1:8765`. It is not deployed to Cloudflare.
@@ -108,7 +108,7 @@ The local editor stays on `127.0.0.1:8765`. It is not deployed to Cloudflare.
 
 With the local editor running (`python3 scripts/admin.py`), use the **Publish to Cloudflare** button in its top bar. It runs the same `scripts/deploy-cloudflare.sh` flow as a terminal deploy: validate, build for `https://catalog.dojinlu.workers.dev/`, and upload through Wrangler.
 
-- If the open record has unsaved changes, the editor saves it first; a validation error stops the publish.
+- If the open record or About page has unsaved changes, the editor saves it first; a validation error stops the publish.
 - A dialog shows progress, the live URL on success, and the deployment log on failure.
 - Publish is serialized, and it holds the vault write lock while the build snapshot is taken.
 - It requires the one-time Wrangler login above. If Wrangler is not logged in, the dialog tells you to run `./scripts/wrangler-login.sh`.
@@ -137,14 +137,14 @@ The site currently uses the workers.dev address. To use a custom domain later, a
 
 ## Post-deploy checklist
 
-- [ ] `https://catalog.dojinlu.workers.dev/` loads with the catalogue.
+- [ ] `https://catalog.dojinlu.workers.dev/` loads with the catalog.
 - [ ] `https://www.dojinlu.workers.dev/` returns a 301 redirect to the `catalog` URL and keeps the path.
-- [ ] All five demo cover images load.
+- [ ] All five cover images load.
 - [ ] A record opens; `/comics/second-chance/` loads and `/comics/second-chance` redirects to it.
 - [ ] An unknown path shows the custom 404 page.
 - [ ] `/tags/`, `/authors/`, and the age gate/theme toggle work.
 - [ ] CSS/JS load with long-lived cache headers; security headers are present.
-- [ ] `https://0haek.github.io/dojin-lu/` no longer serves the catalogue.
+- [ ] `https://0haek.github.io/dojin-lu/` no longer serves the catalog.
 - [ ] `git ls-files catalogue/assets/covers` shows only `.gitkeep`.
 - [ ] The editor's **Publish to Cloudflare** button reports success and links to the live site.
 
